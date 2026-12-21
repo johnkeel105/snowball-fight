@@ -1,0 +1,43 @@
+JV_Bot 1.1 integration notes for Snowball Fight 1.48-test
+=========================================================
+
+Original package: jv_map JV_Bot v1.1
+Original readme: docs/jv_bot_1.1_readme.txt
+Original changelog: docs/jv_bot_1.1_changes.txt
+
+What was integrated
+-------------------
+- global/jv_bots/*.scr
+- anim/jv_bots/attack.scr and pain.scr
+- global/jv_obj_dm.scr
+- multiplayer actor TIKIs under models/human/
+- models/hud/allies.tik and axis.tik
+- models/sound/multiplayer/weapon_bash.tik
+
+What was not copied as a second player handler
+----------------------------------------------
+JV_Bot 1.1 ships global/jv_mp_players.scr. Snowball Fight already ships
+global/jv_mp_players.snow, a later revision of the same handler. Copying
+both would start two handlers or let the second start exit immediately.
+All JV_Bot calls were retargeted to global/jv_mp_players.snow.
+
+Conflict notes
+--------------
+- snowcontest.scr still gives human players snowballs through the join
+  stage thread. 1.48-test also starts the shared player handler so that
+  thread actually runs.
+- jv_obj_dm.scr does not replace stock global/obj_dm.scr. Snowball Fight
+  objective maps still call global/obj_dm.scr.
+- JV_Bot lib_game is disabled on Backyard (level.jvbot_notimehandler = 1)
+  so TDM / round-based Backyard rules stay under the map script.
+- Bots spawn only on dm/backyard team modes. The other eight maps keep
+  their existing human snowball behavior.
+
+Snowball combat changes
+-----------------------
+- lib_weapon.scr issues Frag Grenade only.
+- anim/jv_bots/attack.scr was replaced because stock 1.1 has no grenade
+  weapon-group combat.
+- global/snowball_combat.scr throws snowballs with team, LOS, range,
+  cooldown, spread, and point-blank checks.
+- task_hunt.scr walks script-spawned Backyard route nodes.

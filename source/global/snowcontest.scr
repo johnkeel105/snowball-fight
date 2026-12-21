@@ -1,10 +1,16 @@
 main:
-	level.sc_version = "1.47-test"
-	println "Snowball Fight 1.47-test: top-priority fixes loaded"
+	level.sc_version = "1.48-test"
+	println "Snowball Fight 1.48-test: top-priority fixes loaded"
 
 	exec global/jv_mp_players.snow
+	// Start the shared player handler so join-stage threads (snowball loadout,
+	// and JV_Bot targeting on Backyard) actually run. A second start is ignored.
+	thread global/jv_mp_players.snow::main_player_handler
 	waitthread global/jv_mp_players.snow::add_stage_thread ("global/snowcontest.scr"::takeweapons) join 0
 	
+	cache models/projectiles/m2fgrenade.tik
+	cache models/projectiles/m2fgrenade_primary.tik
+
 	thread ammo
 	
 	// make some mood :)

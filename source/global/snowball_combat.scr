@@ -1,0 +1,165 @@
+/**
+Snowball Fight bot combat
+=============================================
+Adapted for Snowball Fight 1.48-test
+Vanilla Medal of Honor: Allied Assault 1.11
+
+Bots throw the mod snowball projectile instead of firing guns.
+---------------------------------------------
+*/
+
+/**
+Per-bot watcher. Throws when a valid enemy is in sight, even if the
+attack animation handler is busy moving or dodging.
+*/
+watch:
+	self.ammo_grenade = 99
+	self type_grenade "m2frag"
+	if(self.snowball_nextthrow == NIL)
+		self.snowball_nextthrow = 0
+
+	while(isAlive self)
+	{
+		if(self.snowball_busy != 1)
+			self waitthread trythrow
+		wait 0.2
+	}
+end
+
+/**
+Attempt one snowball throw at the current enemy.
+*/
+trythrow:
+	if !(isAlive self)
+		end
+	if(self.snowball_busy == 1)
+		end
+	if(self.enemy == NIL || self.enemy == NULL)
+		end
+	if !(isAlive self.enemy)
+		end
+
+	// Team check: never throw at a teammate.
+	if(self.enemy.dmteam != NIL && self.dmteam != NIL && self.enemy.dmteam == self.dmteam)
+		end
+
+	local.dist = vector_length (self.enemy.origin - self.origin)
+
+	// Point-blank throws explode on the bot. Back off instead.
+	if(local.dist < 220)
+		end
+	if(local.dist > 1400)
+		end
+
+	if !(self cansee self.enemy 110 1400)
+		end
+
+	if(level.time < self.snowball_nextthrow)
+		end
+
+	self.snowball_busy = 1
+	self waitthread throwat self.enemy
+	self.snowball_busy = 0
+end
+
+/**
+Throw one snowball toward the given target.
+Uses the native grenade toss when the engine accepts it, otherwise
+spawns the mod projectile on a ballistic arc.
+*/
+throwat local.target:
+	if !(isAlive self && local.target && isAlive local.target)
+		end
+	if(local.target.dmteam != NIL && self.dmteam != NIL && local.target.dmteam == self.dmteam)
+		end
+
+	self.ammo_grenade = 99
+	self type_grenade "m2frag"
+
+	local.aim = local.target.origin
+	local.aim = local.aim + (0 0 36)
+
+	// Slight aim spread so the bots are beatable.
+	local.spread = 28
+	if(level.jvbot_skill != NIL)
+		local.spread = 48 - (level.jvbot_skill * 8)
+	if(local.spread < 12)
+		local.spread = 12
+
+	local.ox = (randomfloat (local.spread * 2)) - local.spread
+	local.oy = (randomfloat (local.spread * 2)) - local.spread
+	local.oz = randomfloat 12
+	local.aim = local.aim + (local.ox local.oy local.oz)
+
+	self lookat local.target
+
+	local.usednative = 0
+	local.tossanim = self calcgrenadetoss2 local.aim 420
+	if(local.tossanim != NIL && local.tossanim != NULL && local.tossanim != "" && local.tossanim != "none" && local.tossanim != "failed")
+	{
+		self animscript local.tossanim
+		local.usednative = 1
+	}
+
+	if(local.usednative != 1)
+		self waitthread spawnarc local.aim
+
+	local.delay = 2.15
+	if(level.jvbot_skill != NIL)
+		local.delay = 2.55 - (level.jvbot_skill * 0.25)
+	if(local.delay < 1.35)
+		local.delay = 1.35
+	local.delay = local.delay + (randomfloat 0.45)
+	self.snowball_nextthrow = level.time + local.delay
+
+	if(isAlive self)
+		self lookat NULL
+end
+
+/**
+Scripted fallback throw. Spawns the Snowball Fight projectile from
+about hand/eye height and gives it a ballistic velocity toward the aim point.
+
+Kill credit: this sets .owner / .activator when the 1.11 runtime allows it.
+Native calcgrenadetoss throws already belong to the actor. Script-spawned
+ownership needs in-game confirmation on vanilla 1.11.
+*/
+spawnarc local.aim:
+	local.start = self.origin
+	local.start = local.start + (0 0 56)
+	if(self.forwardvector != NIL)
+		local.start = local.start + (self.forwardvector * 20)
+
+	local.delta = local.aim - local.start
+	local.dist = vector_length local.delta
+	if(local.dist < 80)
+		end
+
+	local.flight = local.dist / 420
+	if(local.flight < 0.45)
+		local.flight = 0.45
+	if(local.flight > 1.70)
+		local.flight = 1.70
+
+	// m2fgrenade.tik uses gravity 0.8; world gravity is 800.
+	local.grav = 640
+	local.vx = local.delta[0] / local.flight
+	local.vy = local.delta[1] / local.flight
+	local.vz = (local.delta[2] / local.flight) + (0.5 * local.grav * local.flight)
+	local.vel = (local.vx local.vy local.vz)
+
+	// Prefer the slower AI/secondary snowball so the arc is readable.
+	local.nade = spawn models/projectiles/m2fgrenade.tik
+	if(local.nade == NIL || local.nade == NULL)
+		local.nade = spawn models/projectiles/m2fgrenade_primary.tik
+	if(local.nade == NIL || local.nade == NULL)
+		end
+
+	local.nade.origin = local.start
+	local.nade.angles = self.angles
+	local.nade.owner = self
+	local.nade.activator = self
+	local.nade.velocity = local.vel
+
+	self playsound snd_step_snow
+end

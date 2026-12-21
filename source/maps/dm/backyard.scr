@@ -1,6 +1,7 @@
 // Rage in a Cage
 // ARCHITECTURE: Cody "Nemesis" O.
 // SCRIPTING: Cody "Nemesis" O.
+// 1.48-test: team modes spawn 2 Allied and 2 Axis snowball bots.
 main:
 
 // set scoreboard messages
@@ -62,6 +63,8 @@ setcvar "g_scoreboardpic" "loading_back"
 
 	exec global/snowcontest.scr
 
+	thread snowbots
+
 end
 
 //-----------------------------------------------------------------------------
@@ -81,4 +84,108 @@ roundbasedthread:
 
 	level waittill roundstart
 
+end
+
+//-----------------------------------------------------------------------------
+// 1.48-test snowball bots. JV_Bot is team-based, so FFA is left unchanged.
+//-----------------------------------------------------------------------------
+
+snowbots:
+	wait 0.75
+
+	local.gt = getcvar g_gametype
+	if(local.gt == "1")
+	{
+		println "Snowball Fight 1.48-test: FFA on dm/backyard, bots not spawned."
+		end
+	}
+
+	local.sv = getcvar sv_snowbots
+	if(local.sv == "0")
+	{
+		println "Snowball Fight 1.48-test: sv_snowbots is 0, bots disabled."
+		end
+	}
+
+	waitthread spawnbotspawns
+	waitthread spawnroutenodes
+
+	cache models/projectiles/m2fgrenade.tik
+	cache models/projectiles/m2fgrenade_primary.tik
+	cache models/hud/allies.tik
+	cache models/hud/axis.tik
+	cache human/multiplayer_allied_airborne_soldier.tik
+	cache human/multiplayer_german_wehrmact_soldier.tik
+
+	level.alliesbots = 2
+	level.axisbots = 2
+	if(local.sv != "")
+	{
+		level.alliesbots = int(local.sv)
+		level.axisbots = int(local.sv)
+	}
+
+	// Keep JV_Bot's own force-count cvars in charge when the server sets them.
+	level.jvbot_spawner = "spawner_plain"
+	level.jvbot_notimehandler = 1
+	level.jvbot_showavatar = 0
+	level.jvbot_skill = 3
+
+	println "Snowball Fight 1.48-test: enabling Backyard snowball bots (" level.alliesbots " Allies / " level.axisbots " Axis)."
+	waitthread global/jv_bots/jv_mp_ai.scr::enable
+end
+
+spawnbotspawns:
+	// JV_Bot looks for targetname alliesspawn / axisspawn, which this BSP does not contain.
+	waitthread makespawn "alliesspawn" ( -152 320 32 ) 45
+	waitthread makespawn "alliesspawn" ( -216 280 32 ) 45
+	waitthread makespawn "alliesspawn" ( -128 272 32 ) 45
+	waitthread makespawn "alliesspawn" ( -224 344 32 ) 45
+	waitthread makespawn "axisspawn" ( 464 960 32 ) 225
+	waitthread makespawn "axisspawn" ( 488 904 32 ) 225
+	waitthread makespawn "axisspawn" ( 384 1000 32 ) 225
+	waitthread makespawn "axisspawn" ( 528 1000 32 ) 225
+end
+
+makespawn local.name local.org local.yaw:
+	local.spot = spawn script_origin
+	local.spot.targetname = local.name
+	local.spot.origin = local.org
+	local.spot.yaw = local.yaw
+	local.spot.angles = ( 0 local.yaw 0 )
+end
+
+spawnroutenodes:
+	// Walkable yard from backyard.bsp:
+	// empty leaves cover x -256..573, y 208..1024, floor near z 0..8.
+	// Nodes sit inset from those leaf edges at spawn height z 32.
+	level.snowbot_nodes = NIL
+	waitthread makeroute 1 ( -160 360 32 )
+	waitthread makeroute 2 ( -160 520 32 )
+	waitthread makeroute 3 ( -120 700 32 )
+	waitthread makeroute 4 ( -100 880 32 )
+	waitthread makeroute 5 ( 80 400 32 )
+	waitthread makeroute 6 ( 200 560 32 )
+	waitthread makeroute 7 ( 280 720 32 )
+	waitthread makeroute 8 ( 200 880 32 )
+	waitthread makeroute 9 ( 360 500 32 )
+	waitthread makeroute 10 ( 420 680 32 )
+	waitthread makeroute 11 ( 460 860 32 )
+	waitthread makeroute 12 ( 400 960 32 )
+end
+
+makeroute local.id local.org:
+	local.node = spawn script_origin
+	local.node.targetname = "route"
+	local.node.name = "yard"
+	local.node.id = local.id
+	local.node.origin = local.org
+	local.node.route = "yard"
+
+	local.idx = 1
+	if(level.snowbot_nodes != NIL)
+		local.idx = level.snowbot_nodes.size + 1
+	if(local.idx <= 0)
+		local.idx = 1
+	level.snowbot_nodes[local.idx] = local.node
 end
