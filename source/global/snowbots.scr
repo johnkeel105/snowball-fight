@@ -1,4 +1,4 @@
-// Shared snowball bot setup for Snowball Fight 1.67-test.
+// Shared snowball bot setup for Snowball Fight 1.68-test.
 // Map scripts spawn pathnodes before the first wait, then fill spawn and
 // route arrays and set level.snowbot_perteam before threading start.
 // Backyard keeps its own verified inline setup and does not use this file.
@@ -23,7 +23,7 @@ end
 
 start:
 	wait 2
-	iprintln "Snowbots 1.67-test: starting"
+	iprintln "Snowbots 1.68-test: starting"
 
 	local.gt = int(getcvar g_gametype)
 	if(level.gametype != NIL)
@@ -377,17 +377,56 @@ pickroutenode:
 	if(level.snowbot_nodes == NIL || level.snowbot_nodes.size <= 0)
 		end NULL
 
+	// After a stuck runto, take the closest route node this bot can see.
+	if(self.snowbot_needclose == 1)
+	{
+		self.snowbot_needclose = 0
+		local.best = NULL
+		local.bestdist = 99999
+		for(local.i = 1; local.i <= level.snowbot_nodes.size; local.i++)
+		{
+			local.cand = level.snowbot_nodes[local.i]
+			if(local.cand && !(vector_within self.origin local.cand.origin 48))
+			{
+				local.dz = self.origin[2] - local.cand.origin[2]
+				if(local.dz < 0)
+					local.dz = 0 - local.dz
+				local.eye = self.origin + ( 0 0 32 )
+				local.teye = local.cand.origin + ( 0 0 32 )
+				if(local.dz <= 80 && sighttrace local.eye local.teye 1)
+				{
+					local.dist = vector_length ( self.origin - local.cand.origin )
+					if(local.dist < local.bestdist)
+					{
+						local.bestdist = local.dist
+						local.best = local.cand
+					}
+				}
+			}
+		}
+		if(local.best != NIL && local.best != NULL)
+			end local.best
+	}
+
 	local.choice = level.snowbot_nodes[1]
 	local.tries = 0
-	while(local.tries < 8)
+	while(local.tries < 12)
 	{
 		local.idx = randomint level.snowbot_nodes.size + 1
 		local.cand = level.snowbot_nodes[local.idx]
 		if(local.cand)
 		{
-			local.choice = local.cand
-			if(vector_within self.origin local.cand.origin 640 && !(vector_within self.origin local.cand.origin 72))
+			local.dz = self.origin[2] - local.cand.origin[2]
+			if(local.dz < 0)
+				local.dz = 0 - local.dz
+			// Prefer a node far enough to leave spawn, on a reachable height.
+			if(local.dz <= 80 && vector_within self.origin local.cand.origin 720 && !(vector_within self.origin local.cand.origin 200))
+			{
+				local.choice = local.cand
 				break
+			}
+			if(local.choice == NIL || local.choice == NULL)
+				local.choice = local.cand
 		}
 		local.tries++
 	}
