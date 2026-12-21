@@ -1,7 +1,7 @@
 // Rage in a Cage
 // ARCHITECTURE: Cody "Nemesis" O.
 // SCRIPTING: Cody "Nemesis" O.
-// 1.52-test: team modes spawn 2 Allied army bots and 2 Axis winter bots.
+// 1.53-test: team modes spawn 2 Allied army bots and 2 Axis winter bots.
 main:
 
 // set scoreboard messages
@@ -76,7 +76,7 @@ roundbasedthread:
 end
 
 //-----------------------------------------------------------------------------
-// 1.52-test snowball bots
+// 1.53-test snowball bots
 //-----------------------------------------------------------------------------
 
 precache_snowbots:
@@ -97,7 +97,7 @@ end
 
 snowbots:
 	wait 2
-	iprintln "Snowbots 1.52-test: starting"
+	iprintln "Snowbots 1.53-test: starting"
 
 	local.gt = int(getcvar g_gametype)
 	if(level.gametype != NIL)
@@ -278,6 +278,7 @@ end
 
 fallbackrespawn local.model local.team local.org local.yaw:
 	self waittill death
+	thread global/jv_bots/lib_weapon.scr::cleardrops self.origin
 	if(level.snowbot_gametype != 2)
 		end
 	wait (3 + randomfloat 2)

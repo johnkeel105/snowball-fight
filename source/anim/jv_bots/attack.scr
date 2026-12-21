@@ -38,6 +38,8 @@ and a throw cooldown.
 
 AttackMain:
 	self.weaponcommand_done = 1
+	self holster
+	self dontdropweapons 1
 	if(self.snowball_ammo == NIL)
 		self.snowball_ammo = 6
 	self.ammo_grenade = self.snowball_ammo
