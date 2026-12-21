@@ -1,7 +1,7 @@
 /**
 Snowball Fight bot combat
 =============================================
-Adapted for Snowball Fight 1.65-test
+Adapted for Snowball Fight 1.66-test
 Vanilla Medal of Honor: Allied Assault 1.11
 
 Bots throw the mod snowball projectile instead of firing guns.
@@ -33,7 +33,7 @@ watch:
 	if(level.snowbot_dbg_watch != 1)
 	{
 		level.snowbot_dbg_watch = 1
-		iprintln "Snowbots 1.65-test: watch started"
+		iprintln "Snowbots 1.66-test: watch started"
 	}
 	self waitthread holdSnowball
 
@@ -141,7 +141,7 @@ craft:
 	self.snowball_crafting = 1
 	self.snowball_busy = 1
 	self runto NULL
-	self anim crouch_idle
+	self anim unarmed_crouch_alert
 
 	local.packed = 0
 	local.want = 3
@@ -162,7 +162,7 @@ craft:
 			}
 
 		self runto NULL
-		self anim crouch_idle
+		self anim unarmed_crouch_alert
 		self loopsound snd_step_snow
 		self playsound snd_step_snow
 
@@ -175,7 +175,7 @@ craft:
 			if(isAlive self)
 			{
 				self runto NULL
-				self anim crouch_idle
+				self anim unarmed_crouch_alert
 			}
 			if(self.snowball_ammo > 0)
 			{
@@ -210,7 +210,7 @@ craft:
 	if(isAlive self)
 	{
 		self stoploopsound
-		self anim stand_idle
+		self anim idle
 	}
 	self.snowball_crafting = 0
 	self.snowball_busy = 0
@@ -410,6 +410,8 @@ throwat local.target:
 
 	self runto NULL
 	self turnto local.target
+	self anim grenade_throw
+	wait 0.25
 
 	local.spawned = self waitthread spawnarc local.aim
 	if(local.spawned == 1)
@@ -422,11 +424,11 @@ throwat local.target:
 		if(level.snowbot_dbg_throw != 1)
 		{
 			level.snowbot_dbg_throw = 1
-			iprintln "Snowbots 1.65-test: spawnarc fired"
+			iprintln "Snowbots 1.66-test: spawnarc fired"
 		}
 	}
 
-	wait 0.4
+	wait 0.35
 
 	local.delay = 2.15
 	if(level.jvbot_skill != NIL)
@@ -569,7 +571,7 @@ snowburst local.org:
 		end
 	local.fx.origin = local.org
 	local.fx notsolid
-	wait 1.5
+	wait 0.25
 	if(local.fx != NIL && local.fx != NULL)
 		local.fx remove
 end

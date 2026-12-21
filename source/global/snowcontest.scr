@@ -1,6 +1,6 @@
 main:
-	level.sc_version = "1.65-test"
-	println "Snowball Fight 1.65-test: top-priority fixes loaded"
+	level.sc_version = "1.66-test"
+	println "Snowball Fight 1.66-test: top-priority fixes loaded"
 
 	exec global/jv_mp_players.snow
 	// Start the shared player handler so join-stage threads (snowball loadout,
