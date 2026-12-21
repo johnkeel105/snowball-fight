@@ -1,7 +1,7 @@
 // Rage in a Cage
 // ARCHITECTURE: Cody "Nemesis" O.
 // SCRIPTING: Cody "Nemesis" O.
-// 1.50-test: team modes spawn 2 Allied and 2 Axis snowball bots.
+// 1.51-test: team modes spawn 2 Allied and 2 Axis snowball bots in winter skins.
 main:
 
 // set scoreboard messages
@@ -76,15 +76,17 @@ roundbasedthread:
 end
 
 //-----------------------------------------------------------------------------
-// 1.50-test snowball bots
+// 1.51-test snowball bots
 //-----------------------------------------------------------------------------
 
 precache_snowbots:
 	cache models/fx/dummy.tik
 	cache models/hud/allies.tik
 	cache models/hud/axis.tik
-	cache models/human/multiplayer_allied_airborne_soldier.tik
-	cache models/human/multiplayer_german_wehrmact_soldier.tik
+	cache models/human/multiplayer_allied_winter_type1.tik
+	cache models/human/multiplayer_allied_winter_type2.tik
+	cache models/human/multiplayer_german_winter_type1.tik
+	cache models/human/multiplayer_german_winter_type2.tik
 	cache models/human/multiplayer_generic_human.tik
 	cache models/projectiles/m2fgrenade.tik
 	cache models/projectiles/m2fgrenade_primary.tik
@@ -96,7 +98,7 @@ end
 
 snowbots:
 	wait 2
-	iprintln "Snowbots 1.50-test: starting"
+	iprintln "Snowbots 1.51-test: starting"
 
 	local.gt = int(getcvar g_gametype)
 	if(level.gametype != NIL)
@@ -231,22 +233,22 @@ tdm_maintainer:
 		if(local.allies < level.alliesbots)
 		{
 			iprintln "Snowbots: respawning an Allied bot"
-			waitthread spawnfallbackone "human/multiplayer_allied_airborne_soldier.tik" allies ( -152 320 32 ) 45
+			waitthread spawnfallbackone "human/multiplayer_allied_winter_type1.tik" allies ( -152 320 32 ) 45
 		}
 		if(local.axis < level.axisbots)
 		{
 			iprintln "Snowbots: respawning an Axis bot"
-			waitthread spawnfallbackone "human/multiplayer_german_wehrmact_soldier.tik" axis ( 464 960 32 ) 225
+			waitthread spawnfallbackone "human/multiplayer_german_winter_type1.tik" axis ( 464 960 32 ) 225
 		}
 		wait 4
 	}
 end
 
 fallbackspawn:
-	waitthread spawnfallbackone "human/multiplayer_allied_airborne_soldier.tik" allies ( -152 320 32 ) 45
-	waitthread spawnfallbackone "human/multiplayer_allied_airborne_soldier.tik" allies ( -216 280 32 ) 45
-	waitthread spawnfallbackone "human/multiplayer_german_wehrmact_soldier.tik" axis ( 464 960 32 ) 225
-	waitthread spawnfallbackone "human/multiplayer_german_wehrmact_soldier.tik" axis ( 488 904 32 ) 225
+	waitthread spawnfallbackone "human/multiplayer_allied_winter_type1.tik" allies ( -152 320 32 ) 45
+	waitthread spawnfallbackone "human/multiplayer_allied_winter_type2.tik" allies ( -216 280 32 ) 45
+	waitthread spawnfallbackone "human/multiplayer_german_winter_type1.tik" axis ( 464 960 32 ) 225
+	waitthread spawnfallbackone "human/multiplayer_german_winter_type2.tik" axis ( 488 904 32 ) 225
 end
 
 spawnfallbackone local.model local.team local.org local.yaw:
@@ -262,7 +264,8 @@ spawnfallbackone local.model local.team local.org local.yaw:
 		local.bot german
 	local.bot.health = 100
 	local.bot holster
-	local.bot.ammo_grenade = 99
+	local.bot.snowball_ammo = 6
+	local.bot.ammo_grenade = 6
 	local.bot.attackhandler = "anim/jv_bots/attack.scr"
 	local.bot thread global/snowball_combat.scr::watch
 	local.bot thread fallbackhunt
@@ -303,12 +306,19 @@ end
 fallbackhunt:
 	while(isAlive self)
 	{
-		local.node = waitthread pickyardnode
-		if(local.node != NIL && local.node != NULL)
-			self waitthread yardmove local.node
+		if(self.snowball_crafting == 1)
+		{
+			wait 0.2
+		}
 		else
-			wait 1
-		wait 0.2
+		{
+			local.node = waitthread pickyardnode
+			if(local.node != NIL && local.node != NULL)
+				self waitthread yardmove local.node
+			else
+				wait 1
+			wait 0.2
+		}
 	}
 end
 
@@ -336,6 +346,8 @@ end local.choice
 yardmove local.dest:
 	if !(isAlive self && local.dest)
 		end
+	if(self.snowball_crafting == 1)
+		end
 
 	self.mindist = 0
 	self.leash = 0
@@ -344,7 +356,7 @@ yardmove local.dest:
 
 	local.start = self.origin
 	local.elapsed = 0
-	while(isAlive self && local.dest && !(vector_within self.origin local.dest.origin 72) && local.elapsed < 4)
+	while(isAlive self && local.dest && self.snowball_crafting != 1 && !(vector_within self.origin local.dest.origin 72) && local.elapsed < 4)
 	{
 		wait 0.4
 		local.elapsed = local.elapsed + 0.4
@@ -367,11 +379,11 @@ yardmove local.dest:
 			}
 		}
 		local.start = self.origin
-		if(isAlive self)
+		if(isAlive self && self.snowball_crafting != 1)
 			self runto local.dest
 	}
 
-	if(isAlive self)
+	if(isAlive self && self.snowball_crafting != 1)
 		self runto NULL
 end
 

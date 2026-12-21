@@ -100,7 +100,8 @@ setweapon local.weaponinfo:
 	local.gun = local.weaponinfo[1]
 	local.sight = local.weaponinfo[2]
 
-	self.ammo_grenade = 99
+	self.snowball_ammo = 6
+	self.ammo_grenade = 6
 	if(self.dmteam == "axis")
 		self type_grenade "grenade"
 	else

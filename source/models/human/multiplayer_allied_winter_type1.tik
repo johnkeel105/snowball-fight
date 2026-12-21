@@ -1,0 +1,50 @@
+/* Modified for Snowball Fight 1.51-test: Allied winter actor using the mod Finnish winter model. */
+/**
+Multiplayer Bot TIKI for Snowball Fight
+Vanilla Medal of Honor: Allied Assault 1.11
+
+Allied winter skin 1. Body model and hayha shirt ship with this mod.
+Pants, mittens, and helmet shaders use the stock winter soldier set.
+*/
+
+TIKI
+setup
+{
+	scale 0.52
+
+	path models/human
+	skelmodel finwinter1.skd
+	surface finwint_pants1 shader winterpants3
+	surface finwint_top1 shader hayha_shirt
+	surface hand shader mittens2
+
+	$include models/human/heads/us_young_heads.tik
+
+	path models/gear/g_headgear
+	skelmodel coveredhelmet.skd
+	surface outside shader winterhelmet1
+	surface inside shader german-helmet_inside
+
+	scale 0.52
+	path models/human/protoanimations
+	radius 20
+}
+
+init
+{
+	server
+	{
+		classname Actor
+		american
+		setsize "-16 -16 0" "16 16 92"
+		health 100
+		weapon "M1 Garand"
+		sethelmet "models/gear/german_winterhelmet.tik" 150 0.1 "outside" "inside"
+	}
+}
+
+$include models/human/multiplayer_generic_human.tik
+$include models/human/animation/dialogue/generic_dialogue_US.tik
+
+/*QUAKED ai_multiplayer_allied_winter_type1 (1.0 0.5 0.0) (-16 -16 0) (16 16 92)
+*/

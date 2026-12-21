@@ -1,10 +1,13 @@
 /**
 Snowball Fight bot combat
 =============================================
-Adapted for Snowball Fight 1.48-test
+Adapted for Snowball Fight 1.51-test
 Vanilla Medal of Honor: Allied Assault 1.11
 
 Bots throw the mod snowball projectile instead of firing guns.
+Ammo and crouch-crafting match the human rules in snowcontest.scr:
+DM start count 6, no scripted max, one snowball per 1.75s crouch-still,
+with the snd_step_snow packing loop.
 ---------------------------------------------
 */
 
@@ -13,9 +16,13 @@ Per-bot watcher. Throws when a valid enemy is in sight, even if the
 attack animation handler is busy moving or dodging.
 */
 watch:
-	self.ammo_grenade = 99
+	// Human DM loadout is dmstartammo 6 on the snowball weapon.
+	self.snowball_ammo = 6
+	self.ammo_grenade = self.snowball_ammo
+	self.snowball_crafting = 0
+	self.snowball_busy = 0
 	// Allies natively throw m2frag. Axis natively throw steilhandgranate.
-	// Both projectile paths are overridden to snowballs in 1.50-test.
+	// Both projectile paths are overridden to snowballs.
 	if(self.dmteam == "axis")
 		self type_grenade "grenade"
 	else
@@ -26,9 +33,113 @@ watch:
 	while(isAlive self)
 	{
 		if(self.snowball_busy != 1)
-			self waitthread trythrow
+		{
+			if(self waitthread needscraft)
+				self waitthread craft
+			else
+				self waitthread trythrow
+		}
 		wait 0.2
 	}
+
+	self.snowball_crafting = 0
+	self.snowball_busy = 0
+end
+
+/**
+True when a living enemy is close enough to see the bot.
+*/
+indanger:
+	if !(isAlive self)
+		end 0
+	if(self.enemy == NIL || self.enemy == NULL || !(isAlive self.enemy))
+		end 0
+	if(self.enemy.dmteam != NIL && self.dmteam != NIL && self.enemy.dmteam == self.dmteam)
+		end 0
+
+	local.dist = vector_length (self.enemy.origin - self.origin)
+	if(local.dist < 350 && self cansee self.enemy 110 1400)
+		end 1
+end 0
+
+/**
+Craft when empty, or when down to one snowball and no enemy is close.
+*/
+needscraft:
+	if !(isAlive self)
+		end 0
+	if(self.snowball_ammo == NIL)
+		self.snowball_ammo = 6
+	if(self.snowball_ammo > 1)
+		end 0
+	if(self waitthread indanger)
+		end 0
+end 1
+
+/**
+Stop, crouch, and pack snowballs at the human 1.75s rate.
+Packs 3 snowballs, and never more than the starting loadout of 6.
+*/
+craft:
+	if !(isAlive self)
+		end
+	if(self.snowball_crafting == 1)
+		end
+
+	self.snowball_crafting = 1
+	self.snowball_busy = 1
+	self runto NULL
+	self anim crouch_idle
+
+	local.packed = 0
+	while(isAlive self && local.packed < 3 && self.snowball_ammo < 6)
+	{
+		if(self waitthread indanger)
+			break
+
+		self runto NULL
+		self anim crouch_idle
+		self loopsound snd_step_snow
+
+		local.time = 0
+		local.ok = 1
+		while(isAlive self && local.time < 1.75)
+		{
+			wait 0.25
+			local.time = local.time + 0.25
+			if(isAlive self)
+			{
+				self runto NULL
+				self anim crouch_idle
+			}
+			if(self waitthread indanger)
+			{
+				local.ok = 0
+				break
+			}
+		}
+
+		if(isAlive self)
+			self stoploopsound snd_step_snow
+
+		if(local.ok == 1 && isAlive self && local.time >= 1.75)
+		{
+			self.snowball_ammo = self.snowball_ammo + 1
+			self.ammo_grenade = self.snowball_ammo
+			local.packed = local.packed + 1
+			wait 0.25
+		}
+		else
+			break
+	}
+
+	if(isAlive self)
+	{
+		self stoploopsound snd_step_snow
+		self anim stand_idle
+	}
+	self.snowball_crafting = 0
+	self.snowball_busy = 0
 end
 
 /**
@@ -37,7 +148,9 @@ Attempt one snowball throw at the current enemy.
 trythrow:
 	if !(isAlive self)
 		end
-	if(self.snowball_busy == 1)
+	if(self.snowball_busy == 1 || self.snowball_crafting == 1)
+		end
+	if(self.snowball_ammo == NIL || self.snowball_ammo <= 0)
 		end
 	if(self.enemy == NIL || self.enemy == NULL)
 		end
@@ -75,12 +188,14 @@ spawns the mod projectile on a ballistic arc.
 throwat local.target:
 	if !(isAlive self && local.target && isAlive local.target)
 		end
+	if(self.snowball_ammo == NIL || self.snowball_ammo <= 0)
+		end
 	if(local.target.dmteam != NIL && self.dmteam != NIL && local.target.dmteam == self.dmteam)
 		end
 
-	self.ammo_grenade = 99
+	self.ammo_grenade = self.snowball_ammo
 	// Allies natively throw m2frag. Axis natively throw steilhandgranate.
-	// Both projectile paths are overridden to snowballs in 1.50-test.
+	// Both projectile paths are overridden to snowballs.
 	if(self.dmteam == "axis")
 		self type_grenade "grenade"
 	else
@@ -111,8 +226,17 @@ throwat local.target:
 		local.usednative = 1
 	}
 
+	local.spawned = 0
 	if(local.usednative != 1)
-		self waitthread spawnarc local.aim
+		local.spawned = self waitthread spawnarc local.aim
+
+	if(local.usednative == 1 || local.spawned == 1)
+	{
+		self.snowball_ammo = self.snowball_ammo - 1
+		if(self.snowball_ammo < 0)
+			self.snowball_ammo = 0
+		self.ammo_grenade = self.snowball_ammo
+	}
 
 	local.delay = 2.15
 	if(level.jvbot_skill != NIL)
@@ -143,7 +267,7 @@ spawnarc local.aim:
 	local.delta = local.aim - local.start
 	local.dist = vector_length local.delta
 	if(local.dist < 80)
-		end
+		end 0
 
 	local.flight = local.dist / 420
 	if(local.flight < 0.45)
@@ -163,7 +287,7 @@ spawnarc local.aim:
 	if(local.nade == NIL || local.nade == NULL)
 		local.nade = spawn models/projectiles/m2fgrenade_primary.tik
 	if(local.nade == NIL || local.nade == NULL)
-		end
+		end 0
 
 	local.nade.origin = local.start
 	local.nade.angles = self.angles
@@ -172,4 +296,4 @@ spawnarc local.aim:
 	local.nade.velocity = local.vel
 
 	self playsound snd_step_snow
-end
+end 1

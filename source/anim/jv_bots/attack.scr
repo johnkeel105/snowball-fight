@@ -38,7 +38,9 @@ and a throw cooldown.
 
 AttackMain:
 	self.weaponcommand_done = 1
-	self.ammo_grenade = 99
+	if(self.snowball_ammo == NIL)
+		self.snowball_ammo = 6
+	self.ammo_grenade = self.snowball_ammo
 	if(self.dmteam == "axis")
 		self type_grenade "grenade"
 	else
@@ -51,7 +53,11 @@ AttackMain:
 		if !(isAlive self)
 			end
 
-		if(self.enemy == NIL || self.enemy == NULL || !(isAlive self.enemy))
+		if(self.snowball_crafting == 1)
+		{
+			wait 0.2
+		}
+		else if(self.enemy == NIL || self.enemy == NULL || !(isAlive self.enemy))
 		{
 			// Do not runto NULL here. That cancelled Backyard patrol movement.
 			end
@@ -71,6 +77,8 @@ AttackMain:
 end
 
 FightEnemy:
+	if(self.snowball_crafting == 1)
+		end
 	local.enemy = self.enemy
 	if !(local.enemy && isAlive local.enemy)
 		end
