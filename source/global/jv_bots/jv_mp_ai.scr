@@ -646,7 +646,7 @@ Original entities are removed. Internal use.
 */
 spawnsetup:
 	// setup spawn presets
-	// Snowball Fight 1.56-test: Allied army skin, Axis german winter 1/2.
+	// Snowball Fight 1.57-test: Allied army skin, Axis german winter 1/2.
 	local.alliesdefault = "human/multiplayer_allied_army.tik"
 	local.axisdefault = "human/multiplayer_german_winter_type1.tik"
 	

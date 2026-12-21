@@ -1,0 +1,23 @@
+TIKI
+// Held snowball for bot hands. The projectile tik plays an explode anim on idle,
+// so it is the wrong model to attach to tag_weapon_right.
+setup
+{
+	scale 0.50
+	path models/snowcontest
+	skelmodel snowball.skd
+	surface snowball shader snowball
+}
+
+init
+{
+	server
+	{
+		classname Animate
+	}
+}
+
+animations
+{
+	idle snowball.skc
+}

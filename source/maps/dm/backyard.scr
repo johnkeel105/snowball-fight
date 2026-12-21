@@ -1,7 +1,7 @@
 // Rage in a Cage
 // ARCHITECTURE: Cody "Nemesis" O.
 // SCRIPTING: Cody "Nemesis" O.
-// 1.56-test: team modes spawn 2 Allied army bots and 2 Axis winter bots.
+// 1.57-test: team modes spawn 2 Allied army bots and 2 Axis winter bots.
 main:
 
 // Pathnodes must exist before the engine builds the path graph.
@@ -80,7 +80,7 @@ roundbasedthread:
 end
 
 //-----------------------------------------------------------------------------
-// 1.56-test snowball bots
+// 1.57-test snowball bots
 //-----------------------------------------------------------------------------
 
 precache_snowbots:
@@ -97,11 +97,13 @@ precache_snowbots:
 	cache models/projectiles/steilhandgranate_primary.tik
 	cache models/weapons/m2frag_grenade.tik
 	cache models/weapons/steilhandgranate.tik
+	cache models/snowcontest/held_snowball.tik
+	cache models/snowcontest/snowball.skd
 end
 
 snowbots:
 	wait 2
-	iprintln "Snowbots 1.56-test: starting"
+	iprintln "Snowbots 1.57-test: starting"
 
 	local.gt = int(getcvar g_gametype)
 	if(level.gametype != NIL)
@@ -357,18 +359,35 @@ fallbackrespawn local.model local.team local.org local.yaw:
 end
 
 startpatrols:
-	wait 1
-	if(level.actualbots != NIL)
+	// Keep assigning patrols. Bots that spawn or respawn after the first second
+	// still need an upright runto loop, including both Axis soldiers.
+	while(1)
 	{
-		for(local.i = 1; local.i <= level.actualbots.size; local.i++)
+		if(level.actualbots != NIL)
 		{
-			local.bot = level.actualbots[local.i]
-			if(local.bot != NIL && local.bot != NULL && isAlive local.bot && local.bot.snowbot_patrol != 1)
+			for(local.i = 1; local.i <= level.actualbots.size; local.i++)
 			{
-				local.bot.snowbot_patrol = 1
-				local.bot thread fallbackhunt
+				local.bot = level.actualbots[local.i]
+				if(local.bot != NIL && local.bot != NULL && isAlive local.bot && local.bot.snowbot_patrol != 1)
+				{
+					local.bot.snowbot_patrol = 1
+					local.bot thread fallbackhunt
+				}
 			}
 		}
+		if(level.snowbot_fallback != NIL)
+		{
+			for(local.i = 1; local.i <= level.snowbot_fallback.size; local.i++)
+			{
+				local.bot = level.snowbot_fallback[local.i]
+				if(local.bot != NIL && local.bot != NULL && isAlive local.bot && local.bot.snowbot_patrol != 1)
+				{
+					local.bot.snowbot_patrol = 1
+					local.bot thread fallbackhunt
+				}
+			}
+		}
+		wait 1
 	}
 end
 
@@ -453,6 +472,10 @@ end
 
 spawnpathnodes:
 	// Walkable yard grid. Spawn origins sit near z 32; nodes are dropped to the floor when paths are built.
+	waitthread makepath ( -152 320 40 )
+	waitthread makepath ( -216 280 40 )
+	waitthread makepath ( 464 960 40 )
+	waitthread makepath ( 488 904 40 )
 	waitthread makepath ( -200 300 40 )
 	waitthread makepath ( -160 420 40 )
 	waitthread makepath ( -160 560 40 )

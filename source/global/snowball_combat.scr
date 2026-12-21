@@ -1,7 +1,7 @@
 /**
 Snowball Fight bot combat
 =============================================
-Adapted for Snowball Fight 1.56-test
+Adapted for Snowball Fight 1.57-test
 Vanilla Medal of Honor: Allied Assault 1.11
 
 Bots throw the mod snowball projectile instead of firing guns.
@@ -22,6 +22,7 @@ watch:
 	self.snowball_busy = 0
 	self.snowball_craftroll = 0
 	self holster
+	self.enableEnemy = 0
 	if(self.dmteam == "axis")
 		self type_grenade "grenade"
 	else
@@ -32,6 +33,7 @@ watch:
 	while(isAlive self)
 	{
 		self holster
+		self.enableEnemy = 0
 		if(self.snowball_busy != 1)
 		{
 			local.need = self waitthread needscraft
@@ -100,12 +102,16 @@ craft:
 	while(isAlive self && local.packed < local.want && self.snowball_ammo < 6)
 	{
 		// At 0, finish packing even if an enemy is close. A top-up can wait.
-		if(self.snowball_ammo > 0 && self.enemy != NIL && self.enemy != NULL && isAlive self.enemy)
-		{
-			local.dist = vector_length (self.enemy.origin - self.origin)
-			if(local.dist < 180)
-				break
-		}
+			if(self.snowball_ammo > 0)
+			{
+				local.foe = self waitthread findenemy
+				if(local.foe != NIL && local.foe != NULL && isAlive local.foe)
+				{
+					local.dist = vector_length (local.foe.origin - self.origin)
+					if(local.dist < 180)
+						break
+				}
+			}
 
 		self runto NULL
 		self animloop crouch_idle
@@ -123,13 +129,17 @@ craft:
 				self runto NULL
 				self animloop crouch_idle
 			}
-			if(self.snowball_ammo > 0 && self.enemy != NIL && self.enemy != NULL && isAlive self.enemy)
+			if(self.snowball_ammo > 0)
 			{
-				local.dist = vector_length (self.enemy.origin - self.origin)
-				if(local.dist < 180)
+				local.foe = self waitthread findenemy
+				if(local.foe != NIL && local.foe != NULL && isAlive local.foe)
 				{
-					local.ok = 0
-					break
+					local.dist = vector_length (local.foe.origin - self.origin)
+					if(local.dist < 180)
+					{
+						local.ok = 0
+						break
+					}
 				}
 			}
 		}
@@ -158,7 +168,63 @@ craft:
 end
 
 /**
-Attempt one snowball throw at the current enemy.
+Nearest living opponent on the other team, within 1400 units and in sight.
+Does not use self.enemy. Native enemy search is off so the actor never
+enters the weaponless attack think.
+*/
+findenemy:
+	local.best = NULL
+	local.bestdist = 1401
+
+	if($player)
+	{
+		for(local.i = 1; local.i <= $player.size; local.i++)
+		{
+			local.other = $player[local.i]
+			local.best = self waitthread considerenemy local.other local.best local.bestdist
+			if(local.best != NIL && local.best != NULL)
+				local.bestdist = vector_length (local.best.origin - self.origin)
+		}
+	}
+
+	if($ai)
+	{
+		for(local.i = 1; local.i <= $ai.size; local.i++)
+		{
+			local.other = $ai[local.i]
+			local.best = self waitthread considerenemy local.other local.best local.bestdist
+			if(local.best != NIL && local.best != NULL)
+				local.bestdist = vector_length (local.best.origin - self.origin)
+		}
+	}
+end local.best
+
+considerenemy local.other local.best local.bestdist:
+	if(local.other == NIL || local.other == NULL)
+		end local.best
+	if(local.other == self)
+		end local.best
+	if !(isAlive local.other)
+		end local.best
+	if(local.other.dmteam == NIL || self.dmteam == NIL)
+		end local.best
+	if(local.other.dmteam == self.dmteam)
+		end local.best
+
+	local.dist = vector_length (local.other.origin - self.origin)
+	if(local.dist > 1400 || local.dist >= local.bestdist)
+		end local.best
+	if !(self cansee local.other 360 1400)
+		end local.best
+
+	local.eye = self.origin + (0 0 48)
+	local.teye = local.other.origin + (0 0 48)
+	if !(sighttrace local.eye local.teye 1)
+		end local.best
+end local.other
+
+/**
+Attempt one snowball throw at a scanned opponent.
 */
 trythrow:
 	if !(isAlive self)
@@ -167,28 +233,17 @@ trythrow:
 		end
 	if(self.snowball_ammo == NIL || self.snowball_ammo <= 0)
 		end
-	if(self.enemy == NIL || self.enemy == NULL)
-		end
-	if !(isAlive self.enemy)
-		end
-
-	if(self.enemy.dmteam != NIL && self.dmteam != NIL && self.enemy.dmteam == self.dmteam)
-		end
-
-	local.dist = vector_length (self.enemy.origin - self.origin)
-	if(local.dist < 220)
-		end
-	if(local.dist > 1400)
-		end
-
-	if !(self cansee self.enemy 110 1400)
-		end
-
 	if(level.time < self.snowball_nextthrow)
 		end
 
+	local.target = self waitthread findenemy
+	if(local.target == NIL || local.target == NULL)
+		end
+	if !(isAlive local.target)
+		end
+
 	self.snowball_busy = 1
-	self waitthread throwat self.enemy
+	self waitthread throwat local.target
 	self.snowball_busy = 0
 end
 
@@ -223,24 +278,17 @@ throwat local.target:
 	local.oz = randomfloat 12
 	local.aim = local.aim + (local.ox local.oy local.oz)
 
+	self turnto local.target
 	self lookat local.target
 
-	local.usednative = 0
+	// calcgrenadetoss2 only computes the toss and returns an anim name.
+	// Spawn the snowball first so a throw anim cannot block the projectile.
 	local.tossanim = self calcgrenadetoss2 local.aim 420
+	local.spawned = self waitthread spawnarc local.aim
 	if(local.tossanim != NIL && local.tossanim != NULL && local.tossanim != "" && local.tossanim != "none" && local.tossanim != "failed")
-	{
 		self animscript local.tossanim
-		local.usednative = 1
-	}
 
-	local.spawned = 0
-	if(local.usednative != 1)
-		local.spawned = self waitthread spawnarc local.aim
-
-	// Count the throw even if the engine accepted the toss anim.
-	// 1.51-test could skip the decrement when the native toss path
-	// returned an anim name the script did not treat as success.
-	if(local.usednative == 1 || local.spawned == 1)
+	if(local.spawned == 1)
 	{
 		self.snowball_ammo = self.snowball_ammo - 1
 		if(self.snowball_ammo < 0)

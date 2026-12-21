@@ -1,11 +1,11 @@
-Snowball Fight 1.56-test
+Snowball Fight 1.57-test
 ========================
 
 Test build of Snowball Fight with JV_Bot 1.1 integrated and adapted so bots
 throw snowballs. This is a test build, not a final 1.4 release.
 
-In-game version message: "Snow Contest v1.56-test"
-Server console: "Snowball Fight 1.56-test: top-priority fixes loaded"
+In-game version message: "Snow Contest v1.57-test"
+Server console: "Snowball Fight 1.57-test: top-priority fixes loaded"
 
 Credits
 -------
@@ -18,7 +18,7 @@ changelog are preserved as:
 Install for testing
 -------------------
 1. Remove older Snowball Fight pk3s from MOHAA main.
-2. Put releases/v1.56-test/zzzdossnowballfight1.56test.pk3 in main.
+2. Put releases/v1.57-test/zzzdossnowballfight1.57test.pk3 in main.
 3. Use vanilla MOHAA 1.11.
 4. Load dm/backyard in Team Deathmatch or Round-Based.
 
@@ -104,6 +104,25 @@ Backyard Team Deathmatch counts bot slots, including JV_Bot slots
 that are dead and waiting to respawn, and keeps the cap at 2 Allies
 and 2 Axis. A dead bot in its respawn delay does not cause a new bot
 to be added.
+
+1.57-test upright fight and held snowball
+-----------------------------------------
+type_attack weaponless put bots in THINK_WEAPONLESS. That think calls
+Anim_RunToDanger, the crouched danger run, and only looks for enemies
+inside 500 units. 1.57-test leaves the rifle off the tik, sets
+enableEnemy to 0 so the actor never enters attack, and drives upright
+runto patrol plus script throws.
+findenemy scans $player and $ai for the nearest living opponent on the
+other team within 1400 units, using cansee and sighttrace. The throw
+calls calcgrenadetoss2 for the toss anim and spawnarc for the visible
+snowball.
+The projectile tik is not attached to the hand. Its idle animation is
+the explode ping. Bots attach models/snowcontest/held_snowball.tik to
+tag_weapon_right. That model is the snowball.skd used by the held
+grenade weapon.
+Backyard patrols keep starting for bots that spawn later, and pathnodes
+sit on both team spawn points.
+
 
 
 

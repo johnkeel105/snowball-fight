@@ -42,7 +42,7 @@ end
 
 snowbots:
 	wait 2
-	iprintln "Snowbots 1.56-test: Stalingrad starting"
+	iprintln "Snowbots 1.57-test: Stalingrad starting"
 
 	local.gt = int(getcvar g_gametype)
 	if(level.gametype != NIL)
@@ -87,6 +87,8 @@ snowbots:
 	cache models/human/multiplayer_german_winter_type1.tik
 	cache models/human/multiplayer_german_winter_type2.tik
 	cache models/projectiles/m2fgrenade.tik
+	cache models/snowcontest/held_snowball.tik
+	cache models/weapons/m2frag_grenade.tik
 
 	iprintln ("Snowbots: enabling " + level.alliesbots + " Allies / " + level.axisbots + " Axis")
 	waitthread global/jv_bots/jv_mp_ai.scr::enable 0 0 0 0

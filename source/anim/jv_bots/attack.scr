@@ -58,21 +58,12 @@ AttackMain:
 		{
 			wait 0.2
 		}
-		else if(self.enemy == NIL || self.enemy == NULL || !(isAlive self.enemy))
-		{
-			// Do not runto NULL here. That cancelled Backyard patrol movement.
-			end
-		}
 		else
 		{
-			if(self.enemy.dmteam != NIL && self.dmteam != NIL && self.enemy.dmteam == self.dmteam)
-			{
-				wait 0.2
-			}
-			else
-			{
-				self waitthread FightEnemy
-			}
+			// Enemy search is scripted. Do not wait on self.enemy, and do not
+			// runto NULL here. That cancelled Backyard patrol movement.
+			self waitthread global/snowball_combat.scr::trythrow
+			wait 0.2
 		}
 	}
 end
