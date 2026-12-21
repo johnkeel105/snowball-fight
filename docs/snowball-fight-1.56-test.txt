@@ -100,6 +100,10 @@ designers should set type_attack weaponless. calcgrenadetoss2 does not
 require a rifle. The snowball is attached with
 attachmodel models/projectiles/m2fgrenade.tik tag_weapon_right.
 The bot counter x position is -130 so the text stays on screen.
+Backyard Team Deathmatch counts bot slots, including JV_Bot slots
+that are dead and waiting to respawn, and keeps the cap at 2 Allies
+and 2 Axis. A dead bot in its respawn delay does not cause a new bot
+to be added.
 
 
 

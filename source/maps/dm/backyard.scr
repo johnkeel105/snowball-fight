@@ -167,8 +167,10 @@ snowbots:
 
 	wait 4
 	local.alive = waitthread countalivebots
-	iprintln ("Snowbots: " + local.alive + " bots alive")
-	if(local.alive <= 0)
+	local.slots = waitthread countteamslots allies
+	local.slots = local.slots + waitthread countteamslots axis
+	iprintln ("Snowbots: " + local.alive + " bots alive, " + local.slots + " slots")
+	if(local.alive <= 0 && local.slots <= 0)
 	{
 		iprintln "Snowbots: JV_Bot spawned none, using fallback spawn"
 		waitthread fallbackspawn
@@ -227,21 +229,63 @@ countteambots local.team:
 	}
 end local.n
 
+// Slot count includes JV_Bot slots that are dead and waiting to respawn,
+// plus fallback slots that are still in their respawn delay.
+countteamslots local.team:
+	local.n = 0
+	if(level.botnum != NIL)
+	{
+		for(local.i = 1; local.i <= level.botnum; local.i++)
+		{
+			if(level.botenabled[local.i] == 1 && level.botteam[local.i] == local.team)
+				local.n++
+		}
+	}
+	if(level.snowbot_fallback_slots != NIL && level.snowbot_fallback_slots[local.team] != NIL)
+		local.n = local.n + level.snowbot_fallback_slots[local.team]
+end local.n
+
+teamcap local.team:
+	local.cap = level.alliesbots
+	if(local.team == axis)
+		local.cap = level.axisbots
+	if(local.cap == NIL)
+		local.cap = 2
+end local.cap
+
+addfallbackslot local.team:
+	if(level.snowbot_fallback_slots == NIL)
+	{
+		level.snowbot_fallback_slots[allies] = 0
+		level.snowbot_fallback_slots[axis] = 0
+	}
+	if(level.snowbot_fallback_slots[local.team] == NIL)
+		level.snowbot_fallback_slots[local.team] = 0
+	level.snowbot_fallback_slots[local.team] = level.snowbot_fallback_slots[local.team] + 1
+end
+
+dropfallbackslot local.team:
+	if(level.snowbot_fallback_slots == NIL || level.snowbot_fallback_slots[local.team] == NIL)
+		end
+	if(level.snowbot_fallback_slots[local.team] > 0)
+		level.snowbot_fallback_slots[local.team] = level.snowbot_fallback_slots[local.team] - 1
+end
+
 tdm_maintainer:
-	// Keep 2 Allies / 2 Axis alive in Team Deathmatch if a respawn path stalls.
+	// Fill a missing slot only. A dead JV_Bot slot still counts during its respawn delay.
 	wait 6
 	while(1)
 	{
-		local.allies = waitthread countteambots allies
-		local.axis = waitthread countteambots axis
+		local.allies = waitthread countteamslots allies
+		local.axis = waitthread countteamslots axis
 		if(local.allies < level.alliesbots)
 		{
-			iprintln "Snowbots: respawning an Allied bot"
+			iprintln "Snowbots: filling a missing Allied bot slot"
 			waitthread spawnfallbackone "human/multiplayer_allied_army.tik" allies ( -152 320 32 ) 45
 		}
 		if(local.axis < level.axisbots)
 		{
-			iprintln "Snowbots: respawning an Axis bot"
+			iprintln "Snowbots: filling a missing Axis bot slot"
 			waitthread spawnfallbackone "human/multiplayer_german_winter_type1.tik" axis ( 464 960 32 ) 225
 		}
 		wait 4
@@ -255,10 +299,21 @@ fallbackspawn:
 	waitthread spawnfallbackone "human/multiplayer_german_winter_type2.tik" axis ( 488 904 32 ) 225
 end
 
-spawnfallbackone local.model local.team local.org local.yaw:
+spawnfallbackone local.model local.team local.org local.yaw local.keepslot:
+	local.cap = waitthread teamcap local.team
+	local.slots = waitthread countteamslots local.team
+	if(local.keepslot != 1 && local.slots >= local.cap)
+		end
 	local.bot = spawn local.model origin local.org
 	if(local.bot == NIL || local.bot == NULL)
+	{
+		if(local.keepslot == 1)
+			waitthread dropfallbackslot local.team
 		end
+	}
+	// Count the slot before any wait, so the maintainer cannot add a second bot.
+	if(local.keepslot != 1)
+		waitthread addfallbackslot local.team
 	local.bot.origin = local.org
 	local.bot.angles = ( 0 local.yaw 0 )
 	local.bot.dmteam = local.team
@@ -285,9 +340,20 @@ fallbackrespawn local.model local.team local.org local.yaw:
 	self waittill death
 	thread global/jv_bots/lib_weapon.scr::cleardrops self.origin
 	if(level.snowbot_gametype != 2)
+	{
+		waitthread dropfallbackslot local.team
 		end
+	}
+	// Keep this slot occupied so the maintainer does not add another bot.
 	wait (3 + randomfloat 2)
-	waitthread spawnfallbackone local.model local.team local.org local.yaw
+	local.cap = waitthread teamcap local.team
+	local.slots = waitthread countteamslots local.team
+	if(local.slots > local.cap)
+	{
+		waitthread dropfallbackslot local.team
+		end
+	}
+	waitthread spawnfallbackone local.model local.team local.org local.yaw 1
 end
 
 startpatrols:
