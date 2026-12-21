@@ -1,7 +1,7 @@
 // Rage in a Cage
 // ARCHITECTURE: Cody "Nemesis" O.
 // SCRIPTING: Cody "Nemesis" O.
-// 1.63-test: team modes spawn 2 Allied army bots and 2 Axis winter bots.
+// 1.64-test: team modes spawn 2 Allied army bots and 2 Axis winter bots.
 main:
 
 // Pathnodes must exist before the engine builds the path graph.
@@ -83,7 +83,7 @@ roundbasedthread:
 end
 
 //-----------------------------------------------------------------------------
-// 1.63-test snowball bots
+// 1.64-test snowball bots
 //-----------------------------------------------------------------------------
 
 precache_snowbots:
@@ -105,7 +105,7 @@ end
 
 snowbots:
 	wait 2
-	iprintln "Snowbots 1.63-test: starting"
+	iprintln "Snowbots 1.64-test: starting"
 
 	local.gt = int(getcvar g_gametype)
 	if(level.gametype != NIL)

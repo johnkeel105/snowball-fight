@@ -3,10 +3,10 @@ TIKI
 // snowball.skd surface name is grenade. The snowball shader paints it white.
 setup
 {
-	scale 0.50
+	scale 0.16
 	path models/snowcontest
 	skelmodel snowball.skd
-	surface grenade shader snowball
+	surface snowball shader snowball
 }
 
 init
