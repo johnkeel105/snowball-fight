@@ -1,7 +1,7 @@
 /**
 Snowball Fight bot combat
 =============================================
-Adapted for Snowball Fight 1.64-test
+Adapted for Snowball Fight 1.65-test
 Vanilla Medal of Honor: Allied Assault 1.11
 
 Bots throw the mod snowball projectile instead of firing guns.
@@ -33,7 +33,7 @@ watch:
 	if(level.snowbot_dbg_watch != 1)
 	{
 		level.snowbot_dbg_watch = 1
-		iprintln "Snowbots 1.64-test: watch started"
+		iprintln "Snowbots 1.65-test: watch started"
 	}
 	self waitthread holdSnowball
 
@@ -422,7 +422,7 @@ throwat local.target:
 		if(level.snowbot_dbg_throw != 1)
 		{
 			level.snowbot_dbg_throw = 1
-			iprintln "Snowbots 1.64-test: spawnarc fired"
+			iprintln "Snowbots 1.65-test: spawnarc fired"
 		}
 	}
 
@@ -467,20 +467,109 @@ spawnarc local.aim:
 	local.vz = (local.delta[2] / local.flight) + (0.5 * local.grav * local.flight)
 	local.vel = ( local.vx local.vy local.vz )
 
-	local.nade = spawn models/projectiles/m2fgrenade.tik
-	if(local.nade == NIL || local.nade == NULL)
-		local.nade = spawn models/projectiles/m2fgrenade_primary.tik
-	if(local.nade == NIL || local.nade == NULL)
+	local.ball = spawn script_model model "models/snowcontest/held_snowball.tik"
+	if(local.ball == NIL || local.ball == NULL)
 		end local.spawned
 
-	local.nade.origin = local.start
-	local.nade.angles = self.angles
-	local.nade.owner = self
-	local.nade.activator = self
-	local.nade solid
-	local.nade physics_on
-	local.nade.velocity = local.vel
+	local.ball notsolid
+	local.ball.origin = local.start
+	local.myteam = self waitthread snowteam self
+	thread flysnowball local.ball self local.myteam local.start local.vel
 
 	self playsound snd_step_snow
 	local.spawned = 1
 end local.spawned
+
+flysnowball local.ball local.thrower local.myteam local.pos local.vel:
+	local.frame = 0
+	local.dt = 0.05
+	while(local.frame < 60 && local.ball != NIL && local.ball != NULL)
+	{
+		local.next = local.pos + ( local.vel * local.dt )
+		local.vz = local.vel[2] - 32
+		local.vel = ( local.vel[0] local.vel[1] local.vz )
+
+		local.hit = waitthread snowhit local.next local.myteam
+		if(local.hit != NIL && local.hit != NULL)
+		{
+			if(local.thrower != NIL && local.thrower != NULL)
+				local.hit damage local.thrower 800 local.thrower ( 0 0 0 ) ( 0 0 0 ) ( 0 0 0 ) 1 9 0 0
+			else
+				radiusdamage local.next 800 40
+			thread snowburst local.next
+			local.ball remove
+			end
+		}
+
+		if !(sighttrace local.pos local.next 1)
+		{
+			thread snowburst local.pos
+			local.ball remove
+			end
+		}
+
+		local.pos = local.next
+		local.ball.origin = local.pos
+		waitframe
+		local.frame = local.frame + 1
+	}
+
+	if(local.ball != NIL && local.ball != NULL)
+		local.ball remove
+end
+
+snowhit local.next local.myteam:
+	if($player)
+	{
+		for(local.i = 1; local.i <= $player.size; local.i++)
+		{
+			local.ent = $player[local.i]
+			local.hit = waitthread snowhitenemy local.ent local.next local.myteam
+			if(local.hit != NIL && local.hit != NULL)
+				end local.hit
+		}
+	}
+	if(level.actualbots != NIL)
+	{
+		for(local.i = 1; local.i <= level.actualbots.size; local.i++)
+		{
+			local.ent = level.actualbots[local.i]
+			local.hit = waitthread snowhitenemy local.ent local.next local.myteam
+			if(local.hit != NIL && local.hit != NULL)
+				end local.hit
+		}
+	}
+	if(level.snowbot_fallback != NIL)
+	{
+		for(local.i = 1; local.i <= level.snowbot_fallback.size; local.i++)
+		{
+			local.ent = level.snowbot_fallback[local.i]
+			local.hit = waitthread snowhitenemy local.ent local.next local.myteam
+			if(local.hit != NIL && local.hit != NULL)
+				end local.hit
+		}
+	}
+end NULL
+
+snowhitenemy local.ent local.next local.myteam:
+	if(local.ent == NIL || local.ent == NULL)
+		end NULL
+	if !(isAlive local.ent)
+		end NULL
+	local.oteam = waitthread snowteam local.ent
+	if(local.myteam == NIL || local.oteam == NIL || local.oteam == local.myteam)
+		end NULL
+	if(vector_within local.next ( local.ent.origin + ( 0 0 42 ) ) 32)
+		end local.ent
+end NULL
+
+snowburst local.org:
+	local.fx = spawn script_model model "models/fx/m2fgrenadeexplosion.tik"
+	if(local.fx == NIL || local.fx == NULL)
+		end
+	local.fx.origin = local.org
+	local.fx notsolid
+	wait 1.5
+	if(local.fx != NIL && local.fx != NULL)
+		local.fx remove
+end

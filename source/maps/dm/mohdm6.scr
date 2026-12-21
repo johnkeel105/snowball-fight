@@ -19,6 +19,7 @@ setcvar "g_scoreboardpic" "mohdm6"
 		thread roundbasedthread
 
 	cache models/snowcontest/held_snowball.tik
+	cache models/fx/m2fgrenadeexplosion.tik
 
 	level waittill prespawn
 	
@@ -29,6 +30,7 @@ setcvar "g_scoreboardpic" "mohdm6"
 	cache models/human/multiplayer_german_winter_type2.tik
 	cache models/projectiles/m2fgrenade.tik
 	cache models/snowcontest/held_snowball.tik
+	cache models/fx/m2fgrenadeexplosion.tik
 
 	exec global/door_locked.scr::lock
 	level.script = maps/dm/mohdm6.scr
@@ -45,7 +47,7 @@ end
 
 snowbots:
 	wait 2
-	iprintln "Snowbots 1.64-test: Stalingrad starting"
+	iprintln "Snowbots 1.65-test: Stalingrad starting"
 
 	local.gt = int(getcvar g_gametype)
 	if(level.gametype != NIL)
@@ -92,6 +94,7 @@ snowbots:
 	cache models/projectiles/m2fgrenade.tik
 	cache models/weapons/m2frag_grenade.tik
 	cache models/snowcontest/held_snowball.tik
+	cache models/fx/m2fgrenadeexplosion.tik
 
 	iprintln ("Snowbots: enabling " + level.alliesbots + " Allies / " + level.axisbots + " Axis")
 	waitthread global/jv_bots/jv_mp_ai.scr::enable 0 0 0 0
