@@ -1,5 +1,5 @@
 // RaildepotFinal
-// 1.68-test: team modes spawn 4 Allied army bots and 4 Axis winter bots.
+// 1.69-test: team modes spawn 4 Allied army bots and 4 Axis winter bots.
 main:
 
 // Pathnodes must exist before the engine builds the path graph.
@@ -116,14 +116,15 @@ end
 spawnbotspawns:
 	level.snowbot_alliesspawn = NIL
 	level.snowbot_axisspawn = NIL
+	// Allied bots spawn on the east end, Axis bots on the west end.
 	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 1968 -472 8 ) 180
-	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 904 616 8 ) 270
-	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 432 -496 64 ) 180
-	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 232 -1008 64 ) 0
+	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 2100 -320 8 ) 180
+	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 1760 40 8 ) 180
+	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 1428 -1080 64 ) 90
 	waitthread global/snowbots.scr::makespawn "axisspawn" ( -152 -264 8 ) 0
-	waitthread global/snowbots.scr::makespawn "axisspawn" ( 800 608 8 ) 270
-	waitthread global/snowbots.scr::makespawn "axisspawn" ( 464 -552 64 ) 0
-	waitthread global/snowbots.scr::makespawn "axisspawn" ( 1480 -992 64 ) 90
+	waitthread global/snowbots.scr::makespawn "axisspawn" ( 200 -40 8 ) 0
+	waitthread global/snowbots.scr::makespawn "axisspawn" ( 240 -760 64 ) 0
+	waitthread global/snowbots.scr::makespawn "axisspawn" ( 220 -960 64 ) 0
 end
 
 spawnroutenodes:
