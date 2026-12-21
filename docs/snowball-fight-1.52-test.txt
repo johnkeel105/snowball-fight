@@ -57,3 +57,6 @@ movement can be used on maps whose BSPs we do not ship.
   cancels it unless that enemy is within 180 units.
 - Allied bots use multiplayer_allied_army.tik.
 - Axis bots stay on multiplayer_german_winter_type1 and type2.
+- Bots spawn with 6 snowballs, drop no rifles, and crouch to craft with
+  crouch_idle and snd_step_snow. At 0 snowballs they always craft before
+  throwing again. At 1 or 2 they sometimes top up.

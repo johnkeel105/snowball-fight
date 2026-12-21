@@ -100,15 +100,7 @@ setweapon local.weaponinfo:
 	local.gun = local.weaponinfo[1]
 	local.sight = local.weaponinfo[2]
 
-	self.snowball_ammo = 6
-	self.ammo_grenade = 6
-	if(self.dmteam == "axis")
-		self type_grenade "grenade"
-	else
-		self type_grenade "m2frag"
-	// Do not force "Frag Grenade" here. That name is not a reliable actor weapon
-	// command on vanilla 1.11 and can abort the spawn thread, leaving bots hidden.
-	self holster
+	self waitthread armSnowballs
 	self.accuracy = 50 // placeholder value
 
 	if($world.farplane != 0)
@@ -121,4 +113,30 @@ setweapon local.weaponinfo:
 	}
 	else
 		self.sight = local.sight
+end
+
+/**
+Strip the spawn rifle and leave the bot with snowballs only.
+Actor weapon "Frag Grenade" can abort spawn on 1.11, so this uses
+takeall, dontdropweapons, and give with the grenade tik path.
+*/
+armSnowballs:
+	self dontdropweapons 1
+	self takeall
+	self.snowball_ammo = 6
+	self.ammo_grenade = 6
+
+	if(self.dmteam == "axis")
+	{
+		self type_grenade "grenade"
+		self give "models/weapons/steilhandgranate.tik"
+	}
+	else
+	{
+		self type_grenade "m2frag"
+		self give "models/weapons/m2frag_grenade.tik"
+	}
+
+	self ammo grenade 6
+	self.ammo_grenade = 6
 end

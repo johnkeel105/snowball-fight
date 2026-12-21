@@ -262,9 +262,7 @@ spawnfallbackone local.model local.team local.org local.yaw:
 	else
 		local.bot german
 	local.bot.health = 100
-	local.bot holster
-	local.bot.snowball_ammo = 6
-	local.bot.ammo_grenade = 6
+	local.bot waitthread global/jv_bots/lib_weapon.scr::armSnowballs
 	local.bot.attackhandler = "anim/jv_bots/attack.scr"
 	local.bot thread global/snowball_combat.scr::watch
 	local.bot thread fallbackhunt

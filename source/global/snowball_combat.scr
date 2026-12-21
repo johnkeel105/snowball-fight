@@ -20,6 +20,8 @@ watch:
 	self.ammo_grenade = self.snowball_ammo
 	self.snowball_crafting = 0
 	self.snowball_busy = 0
+	self.snowball_craftroll = 0
+	self dontdropweapons 1
 	if(self.dmteam == "axis")
 		self type_grenade "grenade"
 	else
@@ -45,8 +47,8 @@ watch:
 end
 
 /**
-Craft when down to 2 or fewer snowballs, unless an enemy is point-blank.
-A 350-unit sight check blocked crafting on Backyard, where fights stay close.
+At 0 snowballs, always craft before throwing again.
+At 1 or 2, sometimes crouch and top up, more often when only 1 remains.
 */
 needscraft:
 	local.need = 0
@@ -54,21 +56,26 @@ needscraft:
 		end local.need
 	if(self.snowball_ammo == NIL)
 		self.snowball_ammo = 6
+
+	if(self.snowball_ammo <= 0)
+	{
+		local.need = 1
+		end local.need
+	}
+
 	if(self.snowball_ammo > 2)
 		end local.need
 
-	if(self.enemy != NIL && self.enemy != NULL && isAlive self.enemy)
-	{
-		if(self.enemy.dmteam == NIL || self.dmteam == NIL || self.enemy.dmteam != self.dmteam)
-		{
-			local.dist = vector_length (self.enemy.origin - self.origin)
-			// Point-blank only. A visible enemy farther away should not cancel packing.
-			if(local.dist < 180)
-				end local.need
-		}
-	}
+	// Do not reroll every watcher tick, or a low bot would crouch constantly.
+	if(self.snowball_craftroll != NIL && level.time < self.snowball_craftroll)
+		end local.need
+	self.snowball_craftroll = level.time + 2.5
 
-	local.need = 1
+	local.chance = 40
+	if(self.snowball_ammo <= 1)
+		local.chance = 75
+	if(randomint 100 < local.chance)
+		local.need = 1
 end local.need
 
 /**
@@ -86,30 +93,36 @@ craft:
 	self animloop crouch_idle
 
 	local.packed = 0
-	while(isAlive self && local.packed < 3 && self.snowball_ammo < 6)
+	local.want = 3
+	if(self.snowball_ammo <= 0)
+		local.want = 4
+	while(isAlive self && local.packed < local.want && self.snowball_ammo < 6)
 	{
-		local.dist = 9999
-		if(self.enemy != NIL && self.enemy != NULL && isAlive self.enemy)
+		// At 0, finish packing even if an enemy is close. A top-up can wait.
+		if(self.snowball_ammo > 0 && self.enemy != NIL && self.enemy != NULL && isAlive self.enemy)
+		{
 			local.dist = vector_length (self.enemy.origin - self.origin)
-		if(local.dist < 180)
-			break
+			if(local.dist < 180)
+				break
+		}
 
 		self runto NULL
 		self animloop crouch_idle
 		self loopsound snd_step_snow
+		self playsound snd_step_snow
 
 		local.time = 0
 		local.ok = 1
 		while(isAlive self && local.time < 1.75)
 		{
-			wait 0.25
-			local.time = local.time + 0.25
+			waitframe
+			local.time = local.time + 0.05
 			if(isAlive self)
 			{
 				self runto NULL
 				self animloop crouch_idle
 			}
-			if(self.enemy != NIL && self.enemy != NULL && isAlive self.enemy)
+			if(self.snowball_ammo > 0 && self.enemy != NIL && self.enemy != NULL && isAlive self.enemy)
 			{
 				local.dist = vector_length (self.enemy.origin - self.origin)
 				if(local.dist < 180)
