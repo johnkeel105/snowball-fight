@@ -187,7 +187,10 @@ main local.num:
 				wait 1
 				
 			if(level.botenabled[local.num] == 1)
-				wait ( (randomfloat 3) + 5)
+			{
+				// Snowball Fight 1.50-test: TDM respawn delay, about 3-5 seconds.
+				wait ( (randomfloat 2) + 3)
+			}
 			level.botremoved[local.num] = 0
 		}
 		waitframe
@@ -291,8 +294,10 @@ spawn local.spawnposition local.num:
 		
 	if(level.botremoved[local.num] != 1)
 	{			
-		local.attacker = local.newbot.fact.attacker
-		if(local.attacker.classname == "Player")
+		local.attacker = NIL
+		if(local.newbot.fact != NIL && local.newbot.fact)
+			local.attacker = local.newbot.fact.attacker
+		if(local.attacker != NIL && local.attacker != NULL && local.attacker.classname == "Player")
 		{	
 			if(local.attacker.dmteam == local.newbot.dmteam)
 			{
@@ -307,11 +312,11 @@ spawn local.spawnposition local.num:
 			else
 				local.attacker iprint "You killed a bot" local.bold
 		}
-		else if(local.attacker.classname == "Actor")
+		else if(local.attacker != NIL && local.attacker != NULL && local.attacker.classname == "Actor")
 		{
-			local.otherbot = local.newbot.fact.attacker
-			local.num = randomint 20
-			if(local.num == 0)
+			local.otherbot = local.attacker
+			local.taunt = randomint 20
+			if(local.taunt == 0)
 				local.otherbot thread killhappiness
 		}
 		if(local.newbot.enemy != NULL)

@@ -1,0 +1,14 @@
+// 1.50-test: Axis AI / secondary stick-grenade projectile, overridden to a snowball.
+TIKI
+
+$include models/projectiles/steilhandgranate_base.txt
+
+init
+{
+	server
+	{
+		speed			400
+		minspeed		200
+		addvelocity		0 0 250
+	}
+}

@@ -74,17 +74,18 @@ action:
 	{
 		if(self.enemy != NULL && isAlive self.enemy)
 		{
-			// Combat AI / snowball watcher handles the fight.
-			self runto NULL
-			wait 0.4
+			// Keep moving between nearby yard nodes while the snowball watcher fights.
+			local.node = waitthread picknode
+			if(local.node != NIL && local.node != NULL)
+				self waitthread maps/dm/backyard.scr::yardmove local.node
+			else
+				wait 0.4
 		}
 		else
 		{
 			local.node = waitthread picknode
 			if(local.node != NIL && local.node != NULL)
-			{
-				self waitthread level.jvbot_main_script::action_go_to local.node 96
-			}
+				self waitthread maps/dm/backyard.scr::yardmove local.node
 			else
 				wait 0.5
 		}

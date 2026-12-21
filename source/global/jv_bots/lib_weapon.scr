@@ -101,7 +101,10 @@ setweapon local.weaponinfo:
 	local.sight = local.weaponinfo[2]
 
 	self.ammo_grenade = 99
-	self type_grenade "m2frag"
+	if(self.dmteam == "axis")
+		self type_grenade "grenade"
+	else
+		self type_grenade "m2frag"
 	// Do not force "Frag Grenade" here. That name is not a reliable actor weapon
 	// command on vanilla 1.11 and can abort the spawn thread, leaving bots hidden.
 	self holster

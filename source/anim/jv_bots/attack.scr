@@ -39,7 +39,10 @@ and a throw cooldown.
 AttackMain:
 	self.weaponcommand_done = 1
 	self.ammo_grenade = 99
-	self type_grenade "m2frag"
+	if(self.dmteam == "axis")
+		self type_grenade "grenade"
+	else
+		self type_grenade "m2frag"
 	self.shortrange = 220
 	self.mediumrange = 700
 
@@ -50,8 +53,8 @@ AttackMain:
 
 		if(self.enemy == NIL || self.enemy == NULL || !(isAlive self.enemy))
 		{
-			self runto NULL
-			wait 0.25
+			// Do not runto NULL here. That cancelled Backyard patrol movement.
+			end
 		}
 		else
 		{
@@ -111,8 +114,6 @@ FightEnemy:
 			}
 			self runto local.side
 			wait 0.35
-			if(isAlive self)
-				self runto NULL
 			local.side remove
 		}
 		else

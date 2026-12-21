@@ -1,7 +1,7 @@
 // Rage in a Cage
 // ARCHITECTURE: Cody "Nemesis" O.
 // SCRIPTING: Cody "Nemesis" O.
-// 1.49-test: team modes spawn 2 Allied and 2 Axis snowball bots.
+// 1.50-test: team modes spawn 2 Allied and 2 Axis snowball bots.
 main:
 
 // set scoreboard messages
@@ -40,15 +40,13 @@ setcvar "g_scoreboardpic" "loading_back"
 	local.spawner8.origin = ( 528 1000 32 )
 	local.spawner8 angle 225
 
-	// call additional stuff for playing this map round based is needed
 	if(level.roundbased)
 		thread roundbasedthread
 
 	exec global/exploder.scr
-		
+
 	level waitTill prespawn
 
-	//*** Precache Dm Stuff
 	exec global/DMprecache.scr
 	waitthread precache_snowbots
 
@@ -56,13 +54,10 @@ setcvar "g_scoreboardpic" "loading_back"
 	exec global/ambient.scr dm/backyard
 
 	level waittill spawn
-	
+
 	level.addsnow = 1
 
-	// Start bots before snowcontest so a later script stall cannot block them.
-	// Use thread, not waitthread: JV_Bot enable starts long-running handlers.
 	thread snowbots
-
 	exec global/snowcontest.scr
 
 end
@@ -70,9 +65,7 @@ end
 //-----------------------------------------------------------------------------
 
 roundbasedthread:
-
 	level waitTill prespawn
-
 	level waittill spawn
 
 	level.dmrespawning = 0
@@ -80,11 +73,10 @@ roundbasedthread:
 	level.clockside = kills
 
 	level waittill roundstart
-
 end
 
 //-----------------------------------------------------------------------------
-// 1.49-test snowball bots
+// 1.50-test snowball bots
 //-----------------------------------------------------------------------------
 
 precache_snowbots:
@@ -96,17 +88,20 @@ precache_snowbots:
 	cache models/human/multiplayer_generic_human.tik
 	cache models/projectiles/m2fgrenade.tik
 	cache models/projectiles/m2fgrenade_primary.tik
+	cache models/projectiles/steilhandgranate.tik
+	cache models/projectiles/steilhandgranate_primary.tik
 	cache models/weapons/m2frag_grenade.tik
+	cache models/weapons/steilhandgranate.tik
 end
 
 snowbots:
-	// iprintln is visible in-game even when developer is 0. println is not.
 	wait 2
-	iprintln "Snowbots 1.49-test: starting"
+	iprintln "Snowbots 1.50-test: starting"
 
 	local.gt = int(getcvar g_gametype)
 	if(level.gametype != NIL)
 		local.gt = int(level.gametype)
+	level.snowbot_gametype = local.gt
 
 	if(local.gt == 1)
 	{
@@ -139,15 +134,25 @@ snowbots:
 		level.axisbots = int(local.sv)
 	}
 
+	// TDM respawns. Round-based Backyard keeps dmrespawning 0 from roundbasedthread.
+	if(local.gt == 2)
+	{
+		level.dmrespawning = 1
+		level.jvbot_respawning = 1
+		setcvar "jvbot_respawning" "1"
+	}
+	else
+	{
+		level.jvbot_respawning = 0
+		setcvar "jvbot_respawning" "0"
+	}
+
 	level.jvbot_showavatar = 0
 	level.debug_light = 0
-	level.jvbot_respawning = 1
 	level.jvbot_skill = 3
 	level.jvbot_spawner = "spawner_plain"
 	level.jvbot_forceaddbots = 1
 	level.jvbot_notimehandler = 1
-	// Backyard is a DM map with no bombnodes. The objective task handler can
-	// abort on $bombnode and leave spawned bots hidden.
 	level.jvbot_dontforceobjectives = 1
 	setcvar "jvbot_allowed" "1"
 
@@ -166,6 +171,10 @@ snowbots:
 		local.alive = waitthread countalivebots
 		iprintln ("Snowbots: " + local.alive + " bots alive after fallback")
 	}
+
+	thread startpatrols
+	if(local.gt == 2)
+		thread tdm_maintainer
 end
 
 countalivebots:
@@ -190,6 +199,49 @@ countalivebots:
 	}
 end local.n
 
+countteambots local.team:
+	local.n = 0
+	if(level.actualbots != NIL)
+	{
+		for(local.i = 1; local.i <= level.actualbots.size; local.i++)
+		{
+			local.bot = level.actualbots[local.i]
+			if(local.bot != NIL && local.bot != NULL && isAlive local.bot && local.bot.dmteam == local.team)
+				local.n++
+		}
+	}
+	if(level.snowbot_fallback != NIL)
+	{
+		for(local.i = 1; local.i <= level.snowbot_fallback.size; local.i++)
+		{
+			local.bot = level.snowbot_fallback[local.i]
+			if(local.bot != NIL && local.bot != NULL && isAlive local.bot && local.bot.dmteam == local.team)
+				local.n++
+		}
+	}
+end local.n
+
+tdm_maintainer:
+	// Keep 2 Allies / 2 Axis alive in Team Deathmatch if a respawn path stalls.
+	wait 6
+	while(1)
+	{
+		local.allies = waitthread countteambots allies
+		local.axis = waitthread countteambots axis
+		if(local.allies < level.alliesbots)
+		{
+			iprintln "Snowbots: respawning an Allied bot"
+			waitthread spawnfallbackone "human/multiplayer_allied_airborne_soldier.tik" allies ( -152 320 32 ) 45
+		}
+		if(local.axis < level.axisbots)
+		{
+			iprintln "Snowbots: respawning an Axis bot"
+			waitthread spawnfallbackone "human/multiplayer_german_wehrmact_soldier.tik" axis ( 464 960 32 ) 225
+		}
+		wait 4
+	}
+end
+
 fallbackspawn:
 	waitthread spawnfallbackone "human/multiplayer_allied_airborne_soldier.tik" allies ( -152 320 32 ) 45
 	waitthread spawnfallbackone "human/multiplayer_allied_airborne_soldier.tik" allies ( -216 280 32 ) 45
@@ -198,7 +250,7 @@ fallbackspawn:
 end
 
 spawnfallbackone local.model local.team local.org local.yaw:
-	local.bot = spawn local.model
+	local.bot = spawn local.model origin local.org
 	if(local.bot == NIL || local.bot == NULL)
 		end
 	local.bot.origin = local.org
@@ -214,6 +266,7 @@ spawnfallbackone local.model local.team local.org local.yaw:
 	local.bot.attackhandler = "anim/jv_bots/attack.scr"
 	local.bot thread global/snowball_combat.scr::watch
 	local.bot thread fallbackhunt
+	local.bot thread fallbackrespawn local.model local.team local.org local.yaw
 
 	local.idx = 1
 	if(level.snowbot_fallback != NIL)
@@ -223,24 +276,103 @@ spawnfallbackone local.model local.team local.org local.yaw:
 	level.snowbot_fallback[local.idx] = local.bot
 end
 
+fallbackrespawn local.model local.team local.org local.yaw:
+	self waittill death
+	if(level.snowbot_gametype != 2)
+		end
+	wait (3 + randomfloat 2)
+	waitthread spawnfallbackone local.model local.team local.org local.yaw
+end
+
+startpatrols:
+	wait 1
+	if(level.actualbots != NIL)
+	{
+		for(local.i = 1; local.i <= level.actualbots.size; local.i++)
+		{
+			local.bot = level.actualbots[local.i]
+			if(local.bot != NIL && local.bot != NULL && isAlive local.bot && local.bot.snowbot_patrol != 1)
+			{
+				local.bot.snowbot_patrol = 1
+				local.bot thread fallbackhunt
+			}
+		}
+	}
+end
+
 fallbackhunt:
 	while(isAlive self)
 	{
-		if(self.enemy != NIL && self.enemy != NULL && isAlive self.enemy)
-		{
-			wait 0.4
-		}
-		else if(level.snowbot_nodes != NIL && level.snowbot_nodes.size > 0)
-		{
-			local.idx = randomint level.snowbot_nodes.size + 1
-			local.node = level.snowbot_nodes[local.idx]
-			if(local.node)
-				self runto local.node
-			wait 2
-		}
+		local.node = waitthread pickyardnode
+		if(local.node != NIL && local.node != NULL)
+			self waitthread yardmove local.node
 		else
 			wait 1
+		wait 0.2
 	}
+end
+
+pickyardnode:
+	if(level.snowbot_nodes == NIL || level.snowbot_nodes.size <= 0)
+		end NULL
+
+	local.choice = level.snowbot_nodes[1]
+	local.tries = 0
+	while(local.tries < 8)
+	{
+		local.idx = randomint level.snowbot_nodes.size + 1
+		local.cand = level.snowbot_nodes[local.idx]
+		if(local.cand)
+		{
+			local.choice = local.cand
+			// Prefer a nearby hop so movement stays inside the open yard.
+			if(vector_within self.origin local.cand.origin 420 && !(vector_within self.origin local.cand.origin 72))
+				break
+		}
+		local.tries++
+	}
+end local.choice
+
+yardmove local.dest:
+	if !(isAlive self && local.dest)
+		end
+
+	self.mindist = 0
+	self.leash = 0
+	self turnto local.dest
+	self runto local.dest
+
+	local.start = self.origin
+	local.elapsed = 0
+	while(isAlive self && local.dest && !(vector_within self.origin local.dest.origin 72) && local.elapsed < 4)
+	{
+		wait 0.4
+		local.elapsed = local.elapsed + 0.4
+
+		// backyard.bsp has no compiled pathnodes, so runto can stall.
+		// If the bot has not moved, step toward the waypoint on clear yard ground.
+		if(vector_within self.origin local.start 12)
+		{
+			local.delta = local.dest.origin - self.origin
+			local.dist = vector_length local.delta
+			if(local.dist > 8)
+			{
+				local.step = 28
+				if(local.step > local.dist)
+					local.step = local.dist
+				local.nx = self.origin[0] + (local.delta[0] * local.step / local.dist)
+				local.ny = self.origin[1] + (local.delta[1] * local.step / local.dist)
+				local.nz = self.origin[2]
+				self.origin = (local.nx local.ny local.nz)
+			}
+		}
+		local.start = self.origin
+		if(isAlive self)
+			self runto local.dest
+	}
+
+	if(isAlive self)
+		self runto NULL
 end
 
 spawnbotspawns:

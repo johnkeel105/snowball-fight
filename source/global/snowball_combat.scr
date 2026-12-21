@@ -14,7 +14,12 @@ attack animation handler is busy moving or dodging.
 */
 watch:
 	self.ammo_grenade = 99
-	self type_grenade "m2frag"
+	// Allies natively throw m2frag. Axis natively throw steilhandgranate.
+	// Both projectile paths are overridden to snowballs in 1.50-test.
+	if(self.dmteam == "axis")
+		self type_grenade "grenade"
+	else
+		self type_grenade "m2frag"
 	if(self.snowball_nextthrow == NIL)
 		self.snowball_nextthrow = 0
 
@@ -74,7 +79,12 @@ throwat local.target:
 		end
 
 	self.ammo_grenade = 99
-	self type_grenade "m2frag"
+	// Allies natively throw m2frag. Axis natively throw steilhandgranate.
+	// Both projectile paths are overridden to snowballs in 1.50-test.
+	if(self.dmteam == "axis")
+		self type_grenade "grenade"
+	else
+		self type_grenade "m2frag"
 
 	local.aim = local.target.origin
 	local.aim = local.aim + (0 0 36)
