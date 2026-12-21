@@ -1,0 +1,4 @@
+// 1.50-test: Axis grenade weapon, overridden to snowballs.
+TIKI
+
+$include models/weapons/steilhandgranate_base.txt

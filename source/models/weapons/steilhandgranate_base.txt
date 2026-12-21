@@ -1,0 +1,140 @@
+// 1.50-test: Axis stick grenade weapon overridden to the Snowball Fight snowball.
+setup
+{
+	scale 0.50
+
+	path models/snowcontest
+	skelmodel snowball.skd
+	surface snowball shader snowball
+}
+
+init
+{
+	server
+	{
+		classname		Weapon
+		weapontype		grenade
+		name			"Stielhandgranate"
+		rank			510 510
+
+		pickupsound		m2frag_snd_pickup
+		ammopickupsound	m2frag_snd_pickup_ammo
+		noammosound		m2frag_snd_noammo
+
+		firetype		projectile
+		ammotype		"grenade"
+		projectile		models/projectiles/steilhandgranate_primary.tik
+		semiauto
+		clipsize		1
+		startammo		1
+		ammorequired	0
+		firedelay		0.75
+		maxchargetime	4.0
+		minchargetime	0.6
+		crosshair		0
+		quiet
+		autoputaway 	1
+		usenoammo		0
+		movementspeed	1.0
+
+		shareclip
+		secondary firetype		projectile
+		secondary ammotype		"grenade"
+		secondary projectile	models/projectiles/steilhandgranate.tik
+		secondary clipsize		1
+		secondary ammorequired	0
+		secondary firedelay		0.75
+		secondary maxchargetime	1.5
+		secondary minchargetime	0.5
+
+		weapongroup		grenade
+
+		dmprojectile		models/projectiles/steilhandgranate_primary.tik
+		dmstartammo			6
+		dmammorequired		1
+		dmfiredelay			0.75
+		dmcrosshair			0
+		dmmovementspeed 	1.0
+		secondary dmprojectile	models/projectiles/steilhandgranate.tik
+		secondary dmammorequired	1
+		secondary dmfiredelay		0.75
+
+		cache models/projectiles/steilhandgranate_primary.tik
+		cache models/projectiles/steilhandgranate.tik
+		cache models/projectiles/M2FGrenade_primary.tik
+		cache models/projectiles/M2FGrenade.tik
+	}
+	client
+	{
+	}
+}
+
+animations
+{
+	raise snowball.skc
+	{
+		server
+		{
+			enter surface snowball -nodraw
+		}
+	}
+	idle snowball.skc
+	{
+		server
+		{
+			enter surface snowball -nodraw
+		}
+	}
+	idle_empty snowball.skc
+	{
+		server
+		{
+			enter surface snowball +nodraw
+		}
+	}
+	charge snowball.skc
+	{
+		client
+		{
+			enter sound snd_step_snow weapon
+		}
+	}
+	secondarycharge snowball.skc
+	{
+		client
+		{
+			enter sound snd_step_snow weapon
+		}
+	}
+	fire snowball.skc
+	{
+		server
+		{
+			first shoot
+			first surface snowball +nodraw
+		}
+		client
+		{
+			first sound snd_step_snow weapon
+		}
+	}
+	secondaryfire snowball.skc
+	{
+		server
+		{
+			first shoot secondary
+			first surface snowball +nodraw
+		}
+		client
+		{
+			first sound snd_step_snow weapon
+		}
+	}
+	reload snowball.skc
+	{
+		server
+		{
+			first surface snowball -nodraw
+		}
+	}
+}

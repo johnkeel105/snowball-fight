@@ -1,0 +1,577 @@
+/**
+Snowball Fight bot combat
+=============================================
+Adapted for Snowball Fight 1.75-test
+Vanilla Medal of Honor: Allied Assault 1.11
+
+Bots throw the mod snowball projectile instead of firing guns.
+Ammo and crouch-crafting match the human rules in snowcontest.scr:
+DM start count 6, one snowball per 1.75s crouch-still, snd_step_snow.
+---------------------------------------------
+*/
+
+/**
+Per-bot watcher. Throws when a valid enemy is in sight, and crouches
+to pack snowballs when the count runs low.
+*/
+watch:
+	// Human DM loadout is dmstartammo 6 on the snowball weapon.
+	self.snowball_ammo = 6
+	self.ammo_grenade = self.snowball_ammo
+	self.snowball_crafting = 0
+	self.snowball_busy = 0
+	self.snowball_craftroll = 0
+	self.snowball_watching = 1
+	self holster
+	self.enableEnemy = 0
+	if(self.dmteam == "axis")
+		self type_grenade "grenade"
+	else
+		self type_grenade "m2frag"
+	if(self.snowball_nextthrow == NIL)
+		self.snowball_nextthrow = 0
+	if(level.snowbot_dbg_watch != 1)
+	{
+		level.snowbot_dbg_watch = 1
+		iprintln "Snowbots 1.75-test: watch started"
+	}
+	self waitthread holdSnowball
+
+	while(isAlive self)
+	{
+		self holster
+		self.enableEnemy = 0
+		self waitthread holdSnowball
+		if(self.snowball_busy != 1)
+		{
+			local.need = self waitthread needscraft
+			if(local.need == 1)
+				self waitthread craft
+			else
+				self waitthread trythrow
+		}
+		wait 0.2
+	}
+
+	self.snowball_crafting = 0
+	self.snowball_busy = 0
+	self.snowball_watching = 0
+	if(self.snowball_prop != NIL && self.snowball_prop != NULL)
+	{
+		self.snowball_prop remove
+		self.snowball_prop = NIL
+	}
+	self.snowball_holding = 0
+end
+
+/**
+Keep one snowball on tag_weapon_right while the bot still has ammo.
+The held tik is Animate-only. The projectile tik is the wrong attach
+because its idle animation is the explode ping.
+*/
+holdSnowball:
+	if !(isAlive self)
+		end
+	if(self.snowball_ammo == NIL)
+		self.snowball_ammo = 6
+
+	if(self.snowball_ammo > 0)
+	{
+		if(self.snowball_prop == NIL || self.snowball_prop == NULL)
+		{
+			local.ball = spawn script_model model "models/snowcontest/held_snowball.tik"
+			if(local.ball != NIL && local.ball != NULL)
+			{
+				local.ball notsolid
+				local.ball attach self "tag_weapon_right"
+				self.snowball_prop = local.ball
+				self.snowball_holding = 1
+			}
+		}
+	}
+	else if(self.snowball_prop != NIL && self.snowball_prop != NULL)
+	{
+		self.snowball_prop remove
+		self.snowball_prop = NIL
+		self.snowball_holding = 0
+	}
+end
+
+/**
+At 0 snowballs, always craft before throwing again.
+At 1 or 2, sometimes crouch and top up, more often when only 1 remains.
+*/
+needscraft:
+	local.need = 0
+	if !(isAlive self)
+		end local.need
+	if(self.snowball_ammo == NIL)
+		self.snowball_ammo = 6
+
+	if(self.snowball_ammo <= 0)
+	{
+		local.need = 1
+		end local.need
+	}
+
+	if(self.snowball_ammo > 2)
+		end local.need
+
+	// Do not reroll every watcher tick, or a low bot would crouch constantly.
+	if(self.snowball_craftroll != NIL && level.time < self.snowball_craftroll)
+		end local.need
+	self.snowball_craftroll = level.time + 2.5
+
+	local.chance = 40
+	if(self.snowball_ammo <= 1)
+		local.chance = 75
+	if(randomint 100 < local.chance)
+		local.need = 1
+end local.need
+
+/**
+Stop, crouch, and pack snowballs at the human 1.75s rate.
+*/
+craft:
+	if !(isAlive self)
+		end
+	if(self.snowball_crafting == 1)
+		end
+
+	self.snowball_crafting = 1
+	self.snowball_busy = 1
+	self runto NULL
+	self anim unarmed_crouch_alert
+
+	local.packed = 0
+	local.want = 3
+	if(self.snowball_ammo <= 0)
+		local.want = 4
+	while(isAlive self && local.packed < local.want && self.snowball_ammo < 6)
+	{
+		// At 0, finish packing even if an enemy is close. A top-up can wait.
+			if(self.snowball_ammo > 0)
+			{
+				local.foe = self waitthread findenemy
+				if(local.foe != NIL && local.foe != NULL && isAlive local.foe)
+				{
+					local.dist = vector_length (local.foe.origin - self.origin)
+					if(local.dist < 180)
+						break
+				}
+			}
+
+		self runto NULL
+		self anim unarmed_crouch_alert
+		self loopsound snd_step_snow
+		self playsound snd_step_snow
+
+		local.time = 0
+		local.ok = 1
+		while(isAlive self && local.time < 1.75)
+		{
+			waitframe
+			local.time = local.time + 0.05
+			if(isAlive self)
+			{
+				self runto NULL
+				self anim unarmed_crouch_alert
+			}
+			if(self.snowball_ammo > 0)
+			{
+				local.foe = self waitthread findenemy
+				if(local.foe != NIL && local.foe != NULL && isAlive local.foe)
+				{
+					local.dist = vector_length (local.foe.origin - self.origin)
+					if(local.dist < 180)
+					{
+						local.ok = 0
+						break
+					}
+				}
+			}
+		}
+
+		if(isAlive self)
+			self stoploopsound
+
+		if(local.ok == 1 && isAlive self && local.time >= 1.75)
+		{
+			self.snowball_ammo = self.snowball_ammo + 1
+			self.ammo_grenade = self.snowball_ammo
+			local.packed = local.packed + 1
+			self waitthread holdSnowball
+			wait 0.25
+		}
+		else
+			break
+	}
+
+	if(isAlive self)
+	{
+		self stoploopsound
+		self anim idle
+	}
+	self.snowball_crafting = 0
+	self.snowball_busy = 0
+end
+
+/**
+Team used for snowball targeting.
+Players and bots store allies/axis on dmteam. Actor team is american/german,
+which is a different field and must not be compared with dmteam directly.
+*/
+snowteam local.ent:
+	if(local.ent == NIL || local.ent == NULL)
+		end NIL
+	if(local.ent.dmteam == "allies" || local.ent.dmteam == allies)
+		end "allies"
+	if(local.ent.dmteam == "axis" || local.ent.dmteam == axis)
+		end "axis"
+	if(local.ent.team == "american" || local.ent.team == american)
+		end "allies"
+	if(local.ent.team == "german" || local.ent.team == german)
+		end "axis"
+end NIL
+
+/**
+Line of sight for a throw.
+cansee does not read enableEnemy. fov 360 skips the facing check, which is
+the same form JV_Bot uses. If cansee returns 0, fall back to an eye-height
+sighttrace that passes entities, matching JV_Bot sighttrace calls.
+A sighttrace flag of 0 uses the solid mask and can hit the target body.
+*/
+canthrowat local.other:
+	if(local.other == NIL || local.other == NULL)
+		end 0
+	if(self cansee local.other 360 1400)
+		end 1
+
+	local.eye = self.origin + ( 0 0 60 )
+	local.teye = local.other.origin + ( 0 0 50 )
+	if(sighttrace local.eye local.teye 1)
+		end 1
+end 0
+
+/**
+Nearest living opponent on the other team, within 1400 units and in sight.
+Does not use self.enemy. Native enemy search is off so the actor never
+enters the weaponless attack think.
+The scan is inline so one bad candidate cannot skip the bot arrays.
+*/
+findenemy:
+	local.best = NULL
+	local.bestdist = 1401
+	local.myteam = self waitthread snowteam self
+
+	if($player)
+	{
+		for(local.i = 1; local.i <= $player.size; local.i++)
+		{
+			local.other = $player[local.i]
+			if(local.other != NIL && local.other != NULL && local.other != self && isAlive local.other)
+			{
+				local.oteam = self waitthread snowteam local.other
+				if(local.myteam != NIL && local.oteam != NIL && local.oteam != local.myteam)
+				{
+					local.dist = vector_length (local.other.origin - self.origin)
+					if(local.dist <= 1400 && local.dist < local.bestdist)
+					{
+						local.seen = self waitthread canthrowat local.other
+						if(local.seen == 1)
+						{
+							local.best = local.other
+							local.bestdist = local.dist
+						}
+					}
+				}
+			}
+		}
+	}
+
+	// JV_Bot stores living bots in level.actualbots. Fallback bots are not in $ai.
+	if(level.actualbots != NIL)
+	{
+		for(local.i = 1; local.i <= level.actualbots.size; local.i++)
+		{
+			local.other = level.actualbots[local.i]
+			if(local.other != NIL && local.other != NULL && local.other != self && isAlive local.other)
+			{
+				local.oteam = self waitthread snowteam local.other
+				if(local.myteam != NIL && local.oteam != NIL && local.oteam != local.myteam)
+				{
+					local.dist = vector_length (local.other.origin - self.origin)
+					if(local.dist <= 1400 && local.dist < local.bestdist)
+					{
+						local.seen = self waitthread canthrowat local.other
+						if(local.seen == 1)
+						{
+							local.best = local.other
+							local.bestdist = local.dist
+						}
+					}
+				}
+			}
+		}
+	}
+
+	if(level.snowbot_fallback != NIL)
+	{
+		for(local.i = 1; local.i <= level.snowbot_fallback.size; local.i++)
+		{
+			local.other = level.snowbot_fallback[local.i]
+			if(local.other != NIL && local.other != NULL && local.other != self && isAlive local.other)
+			{
+				local.oteam = self waitthread snowteam local.other
+				if(local.myteam != NIL && local.oteam != NIL && local.oteam != local.myteam)
+				{
+					local.dist = vector_length (local.other.origin - self.origin)
+					if(local.dist <= 1400 && local.dist < local.bestdist)
+					{
+						local.seen = self waitthread canthrowat local.other
+						if(local.seen == 1)
+						{
+							local.best = local.other
+							local.bestdist = local.dist
+						}
+					}
+				}
+			}
+		}
+	}
+end local.best
+
+/**
+Attempt one snowball throw at a scanned opponent.
+*/
+trythrow:
+	if !(isAlive self)
+		end
+	if(self.snowball_busy == 1 || self.snowball_crafting == 1)
+		end
+	if(self.snowball_ammo == NIL)
+		self.snowball_ammo = 6
+	if(self.snowball_ammo <= 0)
+		end
+	if(self.snowball_nextthrow == NIL)
+		self.snowball_nextthrow = 0
+	if(level.time < self.snowball_nextthrow)
+		end
+
+	local.target = self waitthread findenemy
+	if(local.target == NIL || local.target == NULL)
+		end
+	if !(isAlive local.target)
+		end
+
+	self.snowball_busy = 1
+	self waitthread throwat local.target
+	self.snowball_busy = 0
+	if(isAlive self)
+		self waitthread holdSnowball
+end
+
+/**
+Throw one snowball toward the given target.
+1.51-test kills came from the toss animation: calcgrenadetoss2 returns the
+toss script, animscript plays it, and fire_grenade launches the projectile.
+spawnarc is the script fallback and uses m2fgrenade.tik for both teams.
+*/
+throwat local.target:
+	if !(isAlive self && local.target && isAlive local.target)
+		end
+	if(self.snowball_ammo == NIL || self.snowball_ammo <= 0)
+		end
+
+	local.myteam = self waitthread snowteam self
+	local.oteam = self waitthread snowteam local.target
+	if(local.myteam != NIL && local.oteam != NIL && local.oteam == local.myteam)
+		end
+
+	self.ammo_grenade = self.snowball_ammo
+	if(self.dmteam == "axis")
+		self type_grenade "grenade"
+	else
+		self type_grenade "m2frag"
+
+	local.aim = local.target.origin
+	local.aim = local.aim + ( 0 0 36 )
+
+	local.spread = 28
+	if(level.jvbot_skill != NIL)
+		local.spread = 48 - (level.jvbot_skill * 8)
+	if(local.spread < 12)
+		local.spread = 12
+
+	local.ox = (randomfloat (local.spread * 2)) - local.spread
+	local.oy = (randomfloat (local.spread * 2)) - local.spread
+	local.oz = randomfloat 12
+	local.aim = local.aim + ( local.ox local.oy local.oz )
+
+	self runto NULL
+	self turnto local.target
+	self anim grenade_throw
+	wait 0.25
+
+	local.spawned = self waitthread spawnarc local.aim
+	if(local.spawned == 1)
+	{
+		self.snowball_ammo = self.snowball_ammo - 1
+		if(self.snowball_ammo < 0)
+			self.snowball_ammo = 0
+		self.ammo_grenade = self.snowball_ammo
+		self waitthread holdSnowball
+		if(level.snowbot_dbg_throw != 1)
+		{
+			level.snowbot_dbg_throw = 1
+			iprintln "Snowbots 1.75-test: spawnarc fired"
+		}
+	}
+
+	wait 0.35
+
+	local.delay = 2.15
+	if(level.jvbot_skill != NIL)
+		local.delay = 2.55 - (level.jvbot_skill * 0.25)
+	if(local.delay < 1.35)
+		local.delay = 1.35
+	local.delay = local.delay + (randomfloat 0.45)
+	self.snowball_nextthrow = level.time + local.delay
+
+	if(isAlive self)
+		self lookat NULL
+end
+
+/**
+1.49-test ballistic spawn. Both teams use the Allied snowball projectile.
+*/
+spawnarc local.aim:
+	local.spawned = 0
+	local.start = self.origin
+	local.start = local.start + ( 0 0 56 )
+	if(self.forwardvector != NIL)
+		local.start = local.start + (self.forwardvector * 20)
+
+	local.delta = local.aim - local.start
+	local.dist = vector_length local.delta
+	if(local.dist < 24)
+		end local.spawned
+
+	local.flight = local.dist / 420
+	if(local.flight < 0.45)
+		local.flight = 0.45
+	if(local.flight > 1.70)
+		local.flight = 1.70
+
+	local.grav = 640
+	local.vx = local.delta[0] / local.flight
+	local.vy = local.delta[1] / local.flight
+	local.vz = (local.delta[2] / local.flight) + (0.5 * local.grav * local.flight)
+	local.vel = ( local.vx local.vy local.vz )
+
+	local.ball = spawn script_model model "models/snowcontest/held_snowball.tik"
+	if(local.ball == NIL || local.ball == NULL)
+		end local.spawned
+
+	local.ball notsolid
+	local.ball.origin = local.start
+	local.myteam = self waitthread snowteam self
+	thread flysnowball local.ball self local.myteam local.start local.vel
+
+	self playsound snd_step_snow
+	local.spawned = 1
+end local.spawned
+
+flysnowball local.ball local.thrower local.myteam local.pos local.vel:
+	local.frame = 0
+	local.dt = 0.05
+	while(local.frame < 60 && local.ball != NIL && local.ball != NULL)
+	{
+		local.next = local.pos + ( local.vel * local.dt )
+		local.vz = local.vel[2] - 32
+		local.vel = ( local.vel[0] local.vel[1] local.vz )
+
+		local.hit = waitthread snowhit local.next local.myteam
+		if(local.hit != NIL && local.hit != NULL)
+		{
+			if(local.thrower != NIL && local.thrower != NULL)
+				local.hit damage local.thrower 800 local.thrower ( 0 0 0 ) ( 0 0 0 ) ( 0 0 0 ) 1 9 0 0
+			else
+				radiusdamage local.next 800 40
+			thread snowburst local.next
+			local.ball remove
+			end
+		}
+
+		if !(sighttrace local.pos local.next 1)
+		{
+			thread snowburst local.pos
+			local.ball remove
+			end
+		}
+
+		local.pos = local.next
+		local.ball.origin = local.pos
+		waitframe
+		local.frame = local.frame + 1
+	}
+
+	if(local.ball != NIL && local.ball != NULL)
+		local.ball remove
+end
+
+snowhit local.next local.myteam:
+	if($player)
+	{
+		for(local.i = 1; local.i <= $player.size; local.i++)
+		{
+			local.ent = $player[local.i]
+			local.hit = waitthread snowhitenemy local.ent local.next local.myteam
+			if(local.hit != NIL && local.hit != NULL)
+				end local.hit
+		}
+	}
+	if(level.actualbots != NIL)
+	{
+		for(local.i = 1; local.i <= level.actualbots.size; local.i++)
+		{
+			local.ent = level.actualbots[local.i]
+			local.hit = waitthread snowhitenemy local.ent local.next local.myteam
+			if(local.hit != NIL && local.hit != NULL)
+				end local.hit
+		}
+	}
+	if(level.snowbot_fallback != NIL)
+	{
+		for(local.i = 1; local.i <= level.snowbot_fallback.size; local.i++)
+		{
+			local.ent = level.snowbot_fallback[local.i]
+			local.hit = waitthread snowhitenemy local.ent local.next local.myteam
+			if(local.hit != NIL && local.hit != NULL)
+				end local.hit
+		}
+	}
+end NULL
+
+snowhitenemy local.ent local.next local.myteam:
+	if(local.ent == NIL || local.ent == NULL)
+		end NULL
+	if !(isAlive local.ent)
+		end NULL
+	local.oteam = waitthread snowteam local.ent
+	if(local.myteam == NIL || local.oteam == NIL || local.oteam == local.myteam)
+		end NULL
+	if(vector_within local.next ( local.ent.origin + ( 0 0 42 ) ) 32)
+		end local.ent
+end NULL
+
+snowburst local.org:
+	local.fx = spawn script_model model "models/fx/m2fgrenadeexplosion.tik"
+	if(local.fx == NIL || local.fx == NULL)
+		end
+	local.fx.origin = local.org
+	local.fx notsolid
+	wait 0.25
+	if(local.fx != NIL && local.fx != NULL)
+		local.fx remove
+end

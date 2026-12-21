@@ -1,7 +1,15 @@
 // Rage in a Cage
 // ARCHITECTURE: Cody "Nemesis" O.
 // SCRIPTING: Cody "Nemesis" O.
+// 1.66-test: team modes spawn 2 Allied army bots and 2 Axis winter bots.
 main:
+
+// Pathnodes must exist before the engine builds the path graph.
+// CreatePaths runs after this script first waits, so spawn them now.
+	waitthread spawnpathnodes
+
+// Cache the held-snowball tik before prespawn. cache loads .tik models only.
+	cache models/snowcontest/held_snowball.tik
 
 // set scoreboard messages
 setcvar "g_obj_alliedtext1" "Backyard"
@@ -39,27 +47,24 @@ setcvar "g_scoreboardpic" "loading_back"
 	local.spawner8.origin = ( 528 1000 32 )
 	local.spawner8 angle 225
 
-	// call additional stuff for playing this map round based is needed
 	if(level.roundbased)
 		thread roundbasedthread
 
 	exec global/exploder.scr
-		
+
 	level waitTill prespawn
 
-	//*** Precache Dm Stuff
 	exec global/DMprecache.scr
+	waitthread precache_snowbots
 
 	level.script = maps/dm/backyard.scr
 	exec global/ambient.scr dm/backyard
 
-	//$world farplane 5000
-	//$world farplane_color (.333 .333 .329)
-
 	level waittill spawn
-	
+
 	level.addsnow = 1
 
+	thread snowbots
 	exec global/snowcontest.scr
 
 end
@@ -67,18 +72,504 @@ end
 //-----------------------------------------------------------------------------
 
 roundbasedthread:
-
-	// Can specify different scoreboard messages for round based games here.
-	
 	level waitTill prespawn
-
 	level waittill spawn
 
-	// set the parameters for this round based match
-	level.dmrespawning = 0 // 1 or 0
-	level.dmroundlimit = 5 // round time limit in minutes
-	level.clockside = kills // set to axis, allies, kills, or draw
+	level.dmrespawning = 0
+	level.dmroundlimit = 5
+	level.clockside = kills
 
 	level waittill roundstart
+end
 
+//-----------------------------------------------------------------------------
+// 1.66-test snowball bots
+//-----------------------------------------------------------------------------
+
+precache_snowbots:
+	cache models/snowcontest/held_snowball.tik
+	cache models/fx/dummy.tik
+	cache models/fx/m2fgrenadeexplosion.tik
+	cache models/hud/allies.tik
+	cache models/hud/axis.tik
+	cache models/human/multiplayer_allied_army.tik
+	cache models/human/multiplayer_german_winter_type1.tik
+	cache models/human/multiplayer_german_winter_type2.tik
+	cache models/human/multiplayer_generic_human.tik
+	cache models/projectiles/m2fgrenade.tik
+	cache models/projectiles/m2fgrenade_primary.tik
+	cache models/projectiles/steilhandgranate.tik
+	cache models/projectiles/steilhandgranate_primary.tik
+	cache models/weapons/m2frag_grenade.tik
+	cache models/weapons/steilhandgranate.tik
+end
+
+snowbots:
+	wait 2
+	iprintln "Snowbots 1.66-test: starting"
+
+	local.gt = int(getcvar g_gametype)
+	if(level.gametype != NIL)
+		local.gt = int(level.gametype)
+	level.snowbot_gametype = local.gt
+
+	if(local.gt == 1)
+	{
+		iprintln "Snowbots: skipped, gametype is FFA. Use Team Match or Round-Based."
+		end
+	}
+
+	local.sv = getcvar sv_snowbots
+	if(local.sv == "0")
+	{
+		iprintln "Snowbots: skipped, sv_snowbots is 0"
+		end
+	}
+
+	local.allowed = getcvar jvbot_allowed
+	if(local.allowed == "0")
+	{
+		iprintln "Snowbots: skipped, jvbot_allowed is 0"
+		end
+	}
+
+	waitthread spawnbotspawns
+	waitthread spawnroutenodes
+
+	level.alliesbots = 2
+	level.axisbots = 2
+	if(local.sv != "")
+	{
+		level.alliesbots = int(local.sv)
+		level.axisbots = int(local.sv)
+	}
+
+	// TDM respawns. Round-based Backyard keeps dmrespawning 0 from roundbasedthread.
+	if(local.gt == 2)
+	{
+		level.dmrespawning = 1
+		level.jvbot_respawning = 1
+		setcvar "jvbot_respawning" "1"
+	}
+	else
+	{
+		level.jvbot_respawning = 0
+		setcvar "jvbot_respawning" "0"
+	}
+
+	level.jvbot_showavatar = 0
+	level.debug_light = 0
+	level.jvbot_skill = 3
+	level.jvbot_spawner = "spawner_plain"
+	level.jvbot_forceaddbots = 1
+	level.jvbot_notimehandler = 1
+	level.jvbot_dontforceobjectives = 1
+	setcvar "jvbot_allowed" "1"
+
+	iprintln ("Snowbots: enabling " + level.alliesbots + " Allies / " + level.axisbots + " Axis")
+	waitthread global/jv_bots/jv_mp_ai.scr::enable 0 0 0 0
+	iprintln "Snowbots: JV_Bot enable returned"
+
+	wait 4
+	local.alive = waitthread countalivebots
+	local.slots = waitthread countteamslots allies
+	local.slots = local.slots + waitthread countteamslots axis
+	iprintln ("Snowbots: " + local.alive + " bots alive, " + local.slots + " slots")
+	if(local.alive <= 0 && local.slots <= 0)
+	{
+		iprintln "Snowbots: JV_Bot spawned none, using fallback spawn"
+		waitthread fallbackspawn
+		wait 1
+		local.alive = waitthread countalivebots
+		iprintln ("Snowbots: " + local.alive + " bots alive after fallback")
+	}
+
+	thread startpatrols
+	thread botcounter
+	if(local.gt == 2)
+		thread tdm_maintainer
+end
+
+countalivebots:
+	local.n = 0
+	if(level.actualbots != NIL)
+	{
+		for(local.i = 1; local.i <= level.actualbots.size; local.i++)
+		{
+			local.bot = level.actualbots[local.i]
+			if(local.bot != NIL && local.bot != NULL && isAlive local.bot)
+				local.n++
+		}
+	}
+	if(level.snowbot_fallback != NIL)
+	{
+		for(local.i = 1; local.i <= level.snowbot_fallback.size; local.i++)
+		{
+			local.bot = level.snowbot_fallback[local.i]
+			if(local.bot != NIL && local.bot != NULL && isAlive local.bot)
+				local.n++
+		}
+	}
+end local.n
+
+countteambots local.team:
+	local.n = 0
+	if(level.actualbots != NIL)
+	{
+		for(local.i = 1; local.i <= level.actualbots.size; local.i++)
+		{
+			local.bot = level.actualbots[local.i]
+			if(local.bot != NIL && local.bot != NULL && isAlive local.bot && local.bot.dmteam == local.team)
+				local.n++
+		}
+	}
+	if(level.snowbot_fallback != NIL)
+	{
+		for(local.i = 1; local.i <= level.snowbot_fallback.size; local.i++)
+		{
+			local.bot = level.snowbot_fallback[local.i]
+			if(local.bot != NIL && local.bot != NULL && isAlive local.bot && local.bot.dmteam == local.team)
+				local.n++
+		}
+	}
+end local.n
+
+// Slot count includes JV_Bot slots that are dead and waiting to respawn,
+// plus fallback slots that are still in their respawn delay.
+countteamslots local.team:
+	local.n = 0
+	if(level.botnum != NIL)
+	{
+		for(local.i = 1; local.i <= level.botnum; local.i++)
+		{
+			if(level.botenabled[local.i] == 1 && level.botteam[local.i] == local.team)
+				local.n++
+		}
+	}
+	if(level.snowbot_fallback_slots != NIL && level.snowbot_fallback_slots[local.team] != NIL)
+		local.n = local.n + level.snowbot_fallback_slots[local.team]
+end local.n
+
+teamcap local.team:
+	local.cap = level.alliesbots
+	if(local.team == axis)
+		local.cap = level.axisbots
+	if(local.cap == NIL)
+		local.cap = 2
+end local.cap
+
+addfallbackslot local.team:
+	if(level.snowbot_fallback_slots == NIL)
+	{
+		level.snowbot_fallback_slots[allies] = 0
+		level.snowbot_fallback_slots[axis] = 0
+	}
+	if(level.snowbot_fallback_slots[local.team] == NIL)
+		level.snowbot_fallback_slots[local.team] = 0
+	level.snowbot_fallback_slots[local.team] = level.snowbot_fallback_slots[local.team] + 1
+end
+
+dropfallbackslot local.team:
+	if(level.snowbot_fallback_slots == NIL || level.snowbot_fallback_slots[local.team] == NIL)
+		end
+	if(level.snowbot_fallback_slots[local.team] > 0)
+		level.snowbot_fallback_slots[local.team] = level.snowbot_fallback_slots[local.team] - 1
+end
+
+tdm_maintainer:
+	// Fill a missing slot only. A dead JV_Bot slot still counts during its respawn delay.
+	wait 6
+	while(1)
+	{
+		local.allies = waitthread countteamslots allies
+		local.axis = waitthread countteamslots axis
+		if(local.allies < level.alliesbots)
+		{
+			iprintln "Snowbots: filling a missing Allied bot slot"
+			waitthread spawnfallbackone "human/multiplayer_allied_army.tik" allies ( -152 320 32 ) 45
+		}
+		if(local.axis < level.axisbots)
+		{
+			iprintln "Snowbots: filling a missing Axis bot slot"
+			waitthread spawnfallbackone "human/multiplayer_german_winter_type1.tik" axis ( 464 960 32 ) 225
+		}
+		wait 4
+	}
+end
+
+fallbackspawn:
+	waitthread spawnfallbackone "human/multiplayer_allied_army.tik" allies ( -152 320 32 ) 45
+	waitthread spawnfallbackone "human/multiplayer_allied_army.tik" allies ( -216 280 32 ) 45
+	waitthread spawnfallbackone "human/multiplayer_german_winter_type1.tik" axis ( 464 960 32 ) 225
+	waitthread spawnfallbackone "human/multiplayer_german_winter_type2.tik" axis ( 488 904 32 ) 225
+end
+
+spawnfallbackone local.model local.team local.org local.yaw local.keepslot:
+	local.cap = waitthread teamcap local.team
+	local.slots = waitthread countteamslots local.team
+	if(local.keepslot != 1 && local.slots >= local.cap)
+		end
+	local.bot = spawn local.model origin local.org
+	if(local.bot == NIL || local.bot == NULL)
+	{
+		if(local.keepslot == 1)
+			waitthread dropfallbackslot local.team
+		end
+	}
+	// Count the slot before any wait, so the maintainer cannot add a second bot.
+	if(local.keepslot != 1)
+		waitthread addfallbackslot local.team
+	local.bot.origin = local.org
+	local.bot.angles = ( 0 local.yaw 0 )
+	local.bot.dmteam = local.team
+	if(local.team == "allies")
+		local.bot american
+	else
+		local.bot german
+	local.bot.health = 100
+	local.bot waitthread global/jv_bots/lib_weapon.scr::armSnowballs
+	local.bot.attackhandler = "anim/jv_bots/attack.scr"
+	local.bot.snowball_watching = 1
+	local.bot thread global/snowball_combat.scr::watch
+	local.bot thread fallbackhunt
+	local.bot thread fallbackrespawn local.model local.team local.org local.yaw
+
+	local.idx = 1
+	if(level.snowbot_fallback != NIL)
+		local.idx = level.snowbot_fallback.size + 1
+	if(local.idx <= 0)
+		local.idx = 1
+	level.snowbot_fallback[local.idx] = local.bot
+end
+
+fallbackrespawn local.model local.team local.org local.yaw:
+	self waittill death
+	thread global/jv_bots/lib_weapon.scr::cleardrops self.origin
+	if(level.snowbot_gametype != 2)
+	{
+		waitthread dropfallbackslot local.team
+		end
+	}
+	// Keep this slot occupied so the maintainer does not add another bot.
+	wait (3 + randomfloat 2)
+	local.cap = waitthread teamcap local.team
+	local.slots = waitthread countteamslots local.team
+	if(local.slots > local.cap)
+	{
+		waitthread dropfallbackslot local.team
+		end
+	}
+	waitthread spawnfallbackone local.model local.team local.org local.yaw 1
+end
+
+startpatrols:
+	// Keep assigning patrols. Bots that spawn or respawn after the first second
+	// still need an upright runto loop, including both Axis soldiers.
+	while(1)
+	{
+		if(level.actualbots != NIL)
+		{
+			for(local.i = 1; local.i <= level.actualbots.size; local.i++)
+			{
+				local.bot = level.actualbots[local.i]
+				if(local.bot != NIL && local.bot != NULL && isAlive local.bot && local.bot.snowbot_patrol != 1)
+				{
+					local.bot.snowbot_patrol = 1
+					local.bot thread fallbackhunt
+				}
+				if(local.bot != NIL && local.bot != NULL && isAlive local.bot && local.bot.snowball_watching != 1)
+				{
+					local.bot.snowball_watching = 1
+					local.bot thread global/snowball_combat.scr::watch
+				}
+			}
+		}
+		if(level.snowbot_fallback != NIL)
+		{
+			for(local.i = 1; local.i <= level.snowbot_fallback.size; local.i++)
+			{
+				local.bot = level.snowbot_fallback[local.i]
+				if(local.bot != NIL && local.bot != NULL && isAlive local.bot && local.bot.snowbot_patrol != 1)
+				{
+					local.bot.snowbot_patrol = 1
+					local.bot thread fallbackhunt
+				}
+				if(local.bot != NIL && local.bot != NULL && isAlive local.bot && local.bot.snowball_watching != 1)
+				{
+					local.bot.snowball_watching = 1
+					local.bot thread global/snowball_combat.scr::watch
+				}
+			}
+		}
+		wait 1
+	}
+end
+
+fallbackhunt:
+	while(isAlive self)
+	{
+		if(self.snowball_crafting == 1 || self.snowball_busy == 1)
+		{
+			wait 0.2
+		}
+		else
+		{
+			local.node = waitthread pickyardnode
+			if(local.node != NIL && local.node != NULL)
+				self waitthread global/snowball_move.scr::to local.node
+			else
+				wait 1
+		}
+	}
+end
+
+pickyardnode:
+	if(level.snowbot_nodes == NIL || level.snowbot_nodes.size <= 0)
+		end NULL
+
+	local.choice = level.snowbot_nodes[1]
+	local.tries = 0
+	while(local.tries < 8)
+	{
+		local.idx = randomint level.snowbot_nodes.size + 1
+		local.cand = level.snowbot_nodes[local.idx]
+		if(local.cand)
+		{
+			local.choice = local.cand
+			// Prefer a nearby hop so movement stays inside the open yard.
+			if(vector_within self.origin local.cand.origin 420 && !(vector_within self.origin local.cand.origin 72))
+				break
+		}
+		local.tries++
+	}
+end local.choice
+
+spawnbotspawns:
+	level.snowbot_alliesspawn = NIL
+	level.snowbot_axisspawn = NIL
+	waitthread makespawn "alliesspawn" ( -152 320 32 ) 45
+	waitthread makespawn "alliesspawn" ( -216 280 32 ) 45
+	waitthread makespawn "alliesspawn" ( -128 272 32 ) 45
+	waitthread makespawn "alliesspawn" ( -224 344 32 ) 45
+	waitthread makespawn "axisspawn" ( 464 960 32 ) 225
+	waitthread makespawn "axisspawn" ( 488 904 32 ) 225
+	waitthread makespawn "axisspawn" ( 384 1000 32 ) 225
+	waitthread makespawn "axisspawn" ( 528 1000 32 ) 225
+end
+
+makespawn local.name local.org local.yaw:
+	local.spot = spawn script_origin
+	local.spot.targetname = local.name
+	local.spot.origin = local.org
+	local.spot.yaw = local.yaw
+	local.spot.angles = ( 0 local.yaw 0 )
+
+	if(local.name == "alliesspawn")
+	{
+		local.idx = 1
+		if(level.snowbot_alliesspawn != NIL)
+			local.idx = level.snowbot_alliesspawn.size + 1
+		if(local.idx <= 0)
+			local.idx = 1
+		level.snowbot_alliesspawn[local.idx] = local.spot
+	}
+	else
+	{
+		local.idx = 1
+		if(level.snowbot_axisspawn != NIL)
+			local.idx = level.snowbot_axisspawn.size + 1
+		if(local.idx <= 0)
+			local.idx = 1
+		level.snowbot_axisspawn[local.idx] = local.spot
+	}
+end
+
+spawnpathnodes:
+	// Walkable yard grid. Spawn origins sit near z 32; nodes are dropped to the floor when paths are built.
+	// Keep this list identical to the 1.56-test grid. After the first successful load, vanilla 1.11
+	// writes maps/dm/backyard.pth. The next load reuses those saved nodes. Spawning even one extra
+	// info_pathnode reads past the saved node list and drops the map during script start.
+	waitthread makepath ( -200 300 40 )
+	waitthread makepath ( -160 420 40 )
+	waitthread makepath ( -160 560 40 )
+	waitthread makepath ( -120 700 40 )
+	waitthread makepath ( -100 840 40 )
+	waitthread makepath ( -40 960 40 )
+	waitthread makepath ( 40 360 40 )
+	waitthread makepath ( 80 500 40 )
+	waitthread makepath ( 120 640 40 )
+	waitthread makepath ( 160 780 40 )
+	waitthread makepath ( 200 920 40 )
+	waitthread makepath ( 280 420 40 )
+	waitthread makepath ( 280 560 40 )
+	waitthread makepath ( 280 720 40 )
+	waitthread makepath ( 320 860 40 )
+	waitthread makepath ( 400 500 40 )
+	waitthread makepath ( 420 680 40 )
+	waitthread makepath ( 460 820 40 )
+	waitthread makepath ( 400 960 40 )
+	waitthread makepath ( 500 940 40 )
+	waitthread makepath ( 152 824 72 )
+end
+
+makepath local.org:
+	local.node = spawn info_pathnode
+	if(local.node == NIL || local.node == NULL)
+		end
+	local.node.origin = local.org
+end
+
+botcounter:
+	while(1)
+	{
+		local.allies = waitthread countteambots allies
+		local.axis = waitthread countteambots axis
+		huddraw_virtualsize 97 1
+		huddraw_align 97 right top
+		huddraw_alpha 97 1
+		huddraw_font 97 "facfont-20"
+		huddraw_color 97 0.5 0.5 0.8
+		huddraw_rect 97 -130 8 180 20
+		huddraw_string 97 ("Allies bots: " + local.allies)
+		huddraw_virtualsize 96 1
+		huddraw_align 96 right top
+		huddraw_alpha 96 1
+		huddraw_font 96 "facfont-20"
+		huddraw_color 96 0.8 0.3 0.3
+		huddraw_rect 96 -130 28 180 20
+		huddraw_string 96 ("Axis bots: " + local.axis)
+		wait 0.5
+	}
+end
+
+spawnroutenodes:
+	level.snowbot_nodes = NIL
+	waitthread makeroute 1 ( -160 360 32 )
+	waitthread makeroute 2 ( -160 520 32 )
+	waitthread makeroute 3 ( -120 700 32 )
+	waitthread makeroute 4 ( -100 880 32 )
+	waitthread makeroute 5 ( 80 400 32 )
+	waitthread makeroute 6 ( 200 560 32 )
+	waitthread makeroute 7 ( 280 720 32 )
+	waitthread makeroute 8 ( 200 880 32 )
+	waitthread makeroute 9 ( 360 500 32 )
+	waitthread makeroute 10 ( 420 680 32 )
+	waitthread makeroute 11 ( 460 860 32 )
+	waitthread makeroute 12 ( 400 960 32 )
+end
+
+makeroute local.id local.org:
+	local.node = spawn script_origin
+	local.node.targetname = "route"
+	local.node.name = "yard"
+	local.node.id = local.id
+	local.node.origin = local.org
+	local.node.route = "yard"
+
+	local.idx = 1
+	if(level.snowbot_nodes != NIL)
+		local.idx = level.snowbot_nodes.size + 1
+	if(local.idx <= 0)
+		local.idx = 1
+	level.snowbot_nodes[local.idx] = local.node
 end

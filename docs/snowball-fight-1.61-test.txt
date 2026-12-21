@@ -1,0 +1,217 @@
+Snowball Fight 1.61-test
+========================
+
+Test build of Snowball Fight with JV_Bot 1.1 integrated and adapted so bots
+throw snowballs. This is a test build, not a final 1.4 release.
+
+In-game version message: "Snow Contest v1.61-test"
+Server console: "Snowball Fight 1.61-test: top-priority fixes loaded"
+
+Credits
+-------
+JV_Bot v1.1 is by jv_map (Jeroen Vrijkorte). The original JV_Bot readme and
+changelog are preserved as:
+
+- docs/jv_bot_1.1_readme.txt
+- docs/jv_bot_1.1_changes.txt
+
+Install for testing
+-------------------
+1. Remove older Snowball Fight pk3s from MOHAA main.
+2. Put releases/v1.61-test/zzzdossnowballfight1.61test.pk3 in main.
+3. Use vanilla MOHAA 1.11.
+4. Load dm/backyard in Team Deathmatch or Round-Based.
+
+Backyard 2v2 bot test
+---------------------
+Default: 2 Allies and 2 Axis.
+
+Expected:
+- Allied bots wear the US Army jacket and long pants, matching american_army.
+- Axis bots wear german winter 1 and german winter 2.
+- Bots walk the yard in a continuous run, without 0.4 second hops.
+- Bots start with 6 snowballs and crouch to pack more when down to 2 or fewer.
+- Bots hold a snowball in the right hand while they still have ammo.
+- Bots throw snowballs at opponents on the other team.
+- backyard.bsp is unchanged.
+
+Pathnodes
+---------
+MOHAA 1.11 loads maps/<map>.pth before entities spawn, if the path file matches
+the BSP map time. It then spawns info_pathnode entities from the BSP entity
+lump. After the map script starts, it builds path connections if the .pth was
+not loaded. The working JV_Bot reference map obj_mnstry_bots ships both
+info_pathnode entities in the BSP and a .pth file.
+
+backyard.bsp has no info_pathnode entities and no .pth. Stock Allied Assault
+multiplayer maps also often have no AI path graph. A .pth can supply paths
+without editing a BSP, but each file must match that map's BSP timestamp, and
+the format is an engine archive. Script-spawned info_pathnodes only join the
+graph if they exist before path building, and a loaded .pth skips that rebuild.
+There is no normal script command that rebuilds paths later. 1.52-test therefore
+moves bots with a script stepper that does not need pathnodes, so the same
+movement can be used on maps whose BSPs we do not ship.
+
+1.52-test changes
+-----------------
+- Replaced the 28-unit / 0.4s origin hops with per-frame movement and a run animation.
+- Crafting starts at 2 snowballs or fewer, and a nearby visible enemy no longer
+  cancels it unless that enemy is within 180 units.
+- Allied bots use multiplayer_allied_army.tik.
+- Axis bots stay on multiplayer_german_winter_type1 and type2.
+- Bots spawn with 6 snowballs and crouch to craft with crouch_idle and
+  snd_step_snow. At 0 snowballs they always craft before throwing again.
+  At 1 or 2 they sometimes top up.
+
+1.53-test rifle fix
+-------------------
+1.52-test called takeall and give on the actor. Actor give runs
+global/weapon.scr and unholsters the weapon. That put the spawn rifle
+back in the bots' hands, so native AI shot and melee-bashed.
+1.53-test restores the 1.51 holster, sets dontdropweapons, and removes
+any weapon pickup within 96 units of a dead bot for 0.5 seconds.
+The 1.52 per-frame movement is unchanged.
+
+1.54-test fixes
+---------------
+1.53-test still looked like a rifle fight because snowball_move.scr played
+runfire_forward, the rifle run-and-shoot animation, and holster left the
+spawn rifle on the actor. The origin slider also held bots at a fixed Z,
+so their feet left the ground.
+1.54-test deletes that slider, moves with runto, spawns Backyard
+info_pathnode entities before path building, ships maps/dm/mohdm6.pth,
+removes the rifle with takeall, and attaches a snowball to tag_weapon_right.
+
+1.55-test rifle fix
+-------------------
+1.52 through 1.54 called dontdropweapons 1 and takeall on actors before
+holster and the snowball combat loops. Those calls aborted the actor
+threads, so stock rifle AI took over.
+1.55-test removes both commands from actor scripts and restores the
+1.51 order: ammo_grenade, type_grenade, then holster. Attack movement
+uses native runto again. Death cleanup still removes nearby weapon drops.
+
+1.56-test rifle and HUD
+-----------------------
+Holster does not remove the rifle. The bot tik files still spawned with
+M1 Garand or Mauser KAR 98K, and native actor combat unholstered that
+rifle once the bot could move and see an enemy.
+1.56-test removes those weapon lines. An actor with no main weapon is
+forced to the weaponless attack state. OpenMoHAA prints that level
+designers should set type_attack weaponless. calcgrenadetoss2 does not
+require a rifle. The snowball is attached with
+attachmodel models/projectiles/m2fgrenade.tik tag_weapon_right.
+The bot counter x position is -130 so the text stays on screen.
+Backyard Team Deathmatch counts bot slots, including JV_Bot slots
+that are dead and waiting to respawn, and keeps the cap at 2 Allies
+and 2 Axis. A dead bot in its respawn delay does not cause a new bot
+to be added.
+
+1.57-test upright fight and held snowball
+-----------------------------------------
+type_attack weaponless put bots in THINK_WEAPONLESS. That think calls
+Anim_RunToDanger, the crouched danger run, and only looks for enemies
+inside 500 units. 1.57-test leaves the rifle off the tik, sets
+enableEnemy to 0 so the actor never enters attack, and drives upright
+runto patrol plus script throws.
+findenemy scans $player and $ai for the nearest living opponent on the
+other team within 1400 units, using cansee and sighttrace. The throw
+calls calcgrenadetoss2 for the toss anim and spawnarc for the visible
+snowball.
+The projectile tik is not attached to the hand. Its idle animation is
+the explode ping.
+Backyard patrols keep starting for bots that spawn later, and pathnodes
+sit on both team spawn points.
+
+1.58-test map-load crash
+------------------------
+1.57-test called cache on models/snowcontest/snowball.skd. MOHAA cache
+loads .tik models only, and that call crashed Backyard on map load.
+1.58-test removes the .skd cache. held_snowball.tik still uses
+snowball.skd and snowball.skc, the same files as
+models/weapons/m2frag_grenade_base.txt. Both files are in the package.
+Backyard cache lines are .tik models only. spawnpathnodes and
+startpatrols match their labels.
+
+1.59-test map-load crash
+------------------------
+1.58-test still cached models/snowcontest/held_snowball.tik during
+Backyard prespawn, and that cache was not in 1.56-test. 1.59-test
+deletes that tik and its cache lines.
+attachmodel is skipped. attachmodel creates an Animate and then runs
+the tik init commands. models/weapons/m2frag_grenade.tik is a Weapon
+tik, so those init commands are not safe on the attached Animate.
+A player holds the snowball because the weapon system equips that
+weapon. The bot has no weapon.
+sighttrace is removed from findenemy. cansee already checks visibility.
+OpenMoHAA sighttrace accepts 2 to 5 arguments, so the 3-argument call
+was valid, but it is not needed.
+enableEnemy is an Actor setter. self.enableEnemy = 0 is the same form
+JV_Bot already uses, and the handler only stores a boolean.
+The four added Backyard pathnodes are 26 to 52 units from the nearest
+older node. 1.59-test kept them.
+
+1.60-test map-load crash
+------------------------
+1.56-test loaded dm/backyard. 1.57-test, 1.58-test, and 1.59-test failed
+on that load. The pk3 file lists for 1.56-test and 1.59-test match.
+The remaining Backyard load change is four extra spawnpathnodes calls
+added in 1.57-test and kept through 1.59-test:
+
+	waitthread makepath ( -152 320 40 )
+	waitthread makepath ( -216 280 40 )
+	waitthread makepath ( 464 960 40 )
+	waitthread makepath ( 488 904 40 )
+
+1.56-test spawns 21 info_pathnode entities at the start of backyard.scr,
+before level waittill prespawn. After that load, vanilla 1.11 writes
+maps/dm/backyard.pth. The next load reads that file first. Each later
+spawn info_pathnode reuses the next saved node. Vanilla GetSpawnNode
+returns pathnodes[m_LoadIndex++] with no bounds check. The 22nd spawn
+reads past the 21 saved nodes and drops the map while backyard.scr starts.
+
+1.60-test restores the 21-node 1.56-test grid. spawnpathnodes still runs
+before prespawn, which is the same timing that loaded in 1.56-test.
+startpatrols still loops with wait 1. Bots still set enableEnemy to 0,
+stay upright, and throw with findenemy plus spawnarc.
+findenemy scans $player, level.actualbots, and level.snowbot_fallback.
+JV_Bot names every bot "ai", and fallback bots are not in that group.
+
+1.61-test throws and held snowball
+----------------------------------
+1.60-test loaded dm/backyard. Bots walked upright with no guns, and they
+sometimes crouched. They had nothing in their hands and did not throw.
+
+The last build that threw, 1.51-test, did not use spawnarc for those
+throws. trythrow required self.enemy. calcgrenadetoss2 with speed 420
+returned the toss animation, animscript played it, and the animation
+event fire_grenade called ProjectileAttack. On vanilla 1.11 that native
+throw uses models/projectiles/M2FGrenade.tik for a non-German actor and
+models/projectiles/steilhandgranate.tik for a German actor. 1.51 skipped
+spawnarc whenever the toss animation name came back.
+
+1.56-test removed the rifle from the bot tik files. Native enemy search
+stopped filling self.enemy, and trythrow returned before any throw.
+1.60-test replaced self.enemy with findenemy, but trythrow still exits
+when findenemy returns no target. findenemy kept a candidate only when
+self cansee local.other 360 1400 returned true. cansee does not read
+enableEnemy, and fov 360 is valid. A failed cansee still discarded the
+opponent, so throwat, spawnarc, and the toss animation never ran.
+
+1.61-test keeps the watch thread on JV_Bot bots and fallback bots, and
+starts it again if a living bot is not already watching. Ammo still
+starts at 6. Team checks use dmteam allies/axis, and fall back to actor
+team american/german only when dmteam is missing. A candidate is in
+sight when cansee 360 1400 succeeds, or when an eye-height sighttrace
+with entity passing succeeds. The throw stops the patrol run, spawns
+models/projectiles/m2fgrenade.tik on the 1.49-test arc for both teams,
+plays the toss animation, then lets the patrol continue.
+
+The held snowball is models/snowcontest/held_snowball.tik. It is an
+Animate tik with snowball.skd, surface grenade, shader snowball, and
+idle snowball.skc. snowball.skd names that surface grenade. The tik is
+cached before level waittill prespawn. While ammo is above 0, the bot
+attaches it to tag_weapon_right. That tag is on the winter soldier
+models and on the stock human reload animations.
+
+The 21 Backyard pathnodes are unchanged.

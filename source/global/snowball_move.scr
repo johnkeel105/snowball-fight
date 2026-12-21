@@ -1,0 +1,43 @@
+/**
+Snowball Fight bot movement
+=============================================
+Adapted for Snowball Fight 1.54-test
+Vanilla Medal of Honor: Allied Assault 1.11
+
+Bots move with native runto so ground physics keep their feet
+on the floor. No origin teleport and no rifle run animation.
+---------------------------------------------
+*/
+
+to local.dest:
+	if !(isAlive self && local.dest)
+		end
+	if(self.snowball_crafting == 1 || self.snowball_busy == 1)
+		end
+
+	self.mindist = 0
+	self.leash = 0
+	self.snowbot_needclose = 0
+	local.start = self.origin
+	self runto local.dest
+
+	local.elapsed = 0
+	while(isAlive self && local.dest && self.snowball_crafting != 1 && self.snowball_busy != 1 && !(vector_within self.origin local.dest.origin 64) && local.elapsed < 8)
+	{
+		wait 0.25
+		local.elapsed = local.elapsed + 0.25
+		// A bot that has not left its start after 1.5s is stuck on a bad node.
+		if(local.elapsed >= 1.5 && vector_within self.origin local.start 32)
+		{
+			self.snowbot_needclose = 1
+			if(isAlive self)
+				self runto NULL
+			end
+		}
+		if(isAlive self && self.snowball_crafting != 1 && self.snowball_busy != 1)
+			self runto local.dest
+	}
+
+	if(isAlive self && self.snowball_crafting != 1 && self.snowball_busy != 1)
+		self runto NULL
+end

@@ -1,0 +1,130 @@
+/**
+Multiplayer Bot Attack Animation for MoH:AA
+=============================================
+by jv_map
+version 1.1
+---------------------------------------------
+Copyright (c) 2002-2003 Jeroen Vrijkorte
+All rights reserved.
+---------------------------------------------
+Distribution is allowed provided all subsequent 
+conditions are met:
+
+1. Commercial use is prohibited.
+
+2. The above copyright notice and this permission notice shall
+be included in all copies or substantial portions of the file.
+
+3. If you have made modifications to the original files you must
+cause the modified files to carry prominent notices stating
+that you changed the files.
+
+COPYRIGHT HOLDERS WILL NOT BE LIABLE FOR ANY DIRECT, INDIRECT, 
+SPECIAL OR CONSEQUENTIAL DAMAGES ARISING OUT OF ANY USE OF THE 
+SOFTWARE OR DOCUMENTATION.
+---------------------------------------------
+jv_map@planetmedalofhonor.com
+http://www.planetmedal.com/freebrief
+---------------------------------------------
+*/
+
+/*
+Modified for Snowball Fight 1.48-test:
+Stock JV_Bot 1.1 attack.scr only fights with rifles/SMGs and has no
+grenade weapon-group handling. This replacement makes bots fight with
+snowballs only: no gunfire, point-blank self-kill avoidance, team checks,
+and a throw cooldown.
+*/
+
+AttackMain:
+	self.weaponcommand_done = 1
+	self holster
+	if(self.snowball_ammo == NIL)
+		self.snowball_ammo = 6
+	self.ammo_grenade = self.snowball_ammo
+	if(self.dmteam == "axis")
+		self type_grenade "grenade"
+	else
+		self type_grenade "m2frag"
+	self.shortrange = 220
+	self.mediumrange = 700
+
+	while(1)
+	{
+		if !(isAlive self)
+			end
+
+		if(self.snowball_crafting == 1)
+		{
+			wait 0.2
+		}
+		else
+		{
+			// Enemy search is scripted. Do not wait on self.enemy, and do not
+			// runto NULL here. That cancelled Backyard patrol movement.
+			self waitthread global/snowball_combat.scr::trythrow
+			wait 0.2
+		}
+	}
+end
+
+FightEnemy:
+	if(self.snowball_crafting == 1)
+		end
+	local.enemy = self.enemy
+	if !(local.enemy && isAlive local.enemy)
+		end
+
+	local.dist = vector_length (local.enemy.origin - self.origin)
+	self lookat local.enemy
+
+	if(local.dist < self.shortrange)
+	{
+		// Too close to throw safely. Give ground and keep facing the enemy.
+		self.mindist = 0
+		self.leash = 0
+		local.away = self.origin - local.enemy.origin
+		local.away = local.away + self.origin
+		local.away[2] = self.origin[2]
+		local.back = spawn script_origin
+		local.back.origin = local.away
+		self runto local.back
+		wait 0.45
+		if(isAlive self)
+			self runto NULL
+		local.back remove
+		end
+	}
+
+	if(self cansee local.enemy 110 1400)
+	{
+		self waitthread global/snowball_combat.scr::trythrow
+
+		// Occasional strafe so bots do not stand still in the open.
+		if(randomint 100 < 45)
+		{
+			local.side = spawn script_origin
+			local.side.origin = self.origin
+			if(self.forwardvector != NIL)
+			{
+				if(randomint 2 == 0)
+					local.side.origin = self.origin + (self.forwardvector * 48)
+				else
+					local.side.origin = self.origin - (self.forwardvector * 36)
+			}
+			self runto local.side
+			wait 0.35
+			local.side remove
+		}
+		else
+			wait 0.25
+	}
+	else
+	{
+		// Lost sight: close the distance instead of firing blindly.
+		self.mindist = 96
+		self.leash = 256
+		self runto local.enemy
+		wait 0.4
+	}
+end

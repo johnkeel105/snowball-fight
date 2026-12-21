@@ -1,0 +1,64 @@
+/* Modified for Snowball Fight 1.52-test: Allied bots use the stock american_army look. */
+/**
+Multiplayer Bot TIKI for Snowball Fight
+Vanilla Medal of Honor: Allied Assault 1.11
+
+Allied army actor. Same US Army body, HBT jacket, and long pants as the
+stock multiplayer model american_army.
+*/
+
+TIKI
+setup
+{
+	scale 0.52
+	path models/human/allied_army_soldier
+	skelmodel usarmy.skd
+
+	surface ranger_pants shader hbtpants
+	surface us_top shader hbt_jacket
+	surface armband shader hbt_pfc
+	surface us_top_c shader hbt_jacket_c
+
+	$include models/human/heads/us_young_heads.tik
+
+	path models/human/hands
+	skelmodel hand.skd
+	surface hand shader handsnew
+
+	path models/gear/us
+	skelmodel haversack.skd
+	surface haversack shader usequip
+
+	case weapon "m1 garand"
+	{
+		skelmodel garandbelt.skd
+		surface garandbelt shader usammobelt
+	}
+
+	path models/equipment/USGear/helmets
+	skelmodel us_helmet.skd
+	surface us_helmet shader us-helmet_private
+
+	scale 0.52
+	path models/human/protoanimations
+	radius 20
+}
+
+init
+{
+	server
+	{
+		classname Actor
+		american
+		setsize "-16 -16 0" "16 16 92"
+		health 100
+		// No rifle. Native actor combat unholsters a tik weapon as soon as the bot can move and see an enemy.
+		sethelmet "models/equipment/usgear/helmet_ranger_private.tik" 150 0.1 "us_helmet"
+	}
+}
+
+$include models/human/multiplayer_generic_human.tik
+$include models/human/animation/dialogue/generic_dialogue_US.tik
+
+/*QUAKED ai_multiplayer_allied_army (1.0 0.5 0.0) (-16 -16 0) (16 16 96)
+*/
