@@ -116,14 +116,15 @@ setweapon local.weaponinfo:
 end
 
 /**
-Keep the spawn rifle holstered so native AI cannot shoot or bash.
-1.52-test used takeall and give. On actors, give runs global/weapon.scr
-and unholsters the weapon, which put rifles back in the bots' hands.
-Snowball throws do not need the rifle drawn. dontdropweapons stops the
-holstered rifle from dropping on death.
+Remove the spawn rifle and put a snowball in the right hand.
+Do not call give or weapon. On actors those commands run
+global/weapon.scr and unholster a gun. takeall removes the rifle
+without equipping a replacement. The visible snowball is attached
+to tag_weapon_right.
 */
 armSnowballs:
 	self dontdropweapons 1
+	self takeall
 	self holster
 	self.snowball_ammo = 6
 	self.ammo_grenade = 6
@@ -131,6 +132,8 @@ armSnowballs:
 		self type_grenade "grenade"
 	else
 		self type_grenade "m2frag"
+	self attachmodel models/projectiles/m2fgrenade.tik tag_weapon_right
+	self.snowball_inhand = 1
 end
 
 /**

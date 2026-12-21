@@ -22,6 +22,10 @@ setcvar "g_scoreboardpic" "mohdm6"
 	
 	//*** Precache Dm Stuff
 	exec global/DMprecache.scr
+	cache models/human/multiplayer_allied_army.tik
+	cache models/human/multiplayer_german_winter_type1.tik
+	cache models/human/multiplayer_german_winter_type2.tik
+	cache models/projectiles/m2fgrenade.tik
 
 	exec global/door_locked.scr::lock
 	level.script = maps/dm/mohdm6.scr
@@ -32,7 +36,95 @@ setcvar "g_scoreboardpic" "mohdm6"
 	level.addsnow = 1
 	level.snowmood = 1
 
+	thread snowbots
 	exec global/snowcontest.scr
+end
+
+snowbots:
+	wait 2
+	iprintln "Snowbots 1.54-test: Stalingrad starting"
+
+	local.gt = int(getcvar g_gametype)
+	if(level.gametype != NIL)
+		local.gt = int(level.gametype)
+	if(local.gt == 1)
+	{
+		iprintln "Snowbots: skipped, gametype is FFA. Use Team Match or Round-Based."
+		end
+	}
+
+	local.sv = getcvar sv_snowbots
+	if(local.sv == "0")
+	{
+		iprintln "Snowbots: skipped, sv_snowbots is 0"
+		end
+	}
+
+	level.alliesbots = 4
+	level.axisbots = 4
+	if(local.sv != "")
+	{
+		level.alliesbots = int(local.sv)
+		level.axisbots = int(local.sv)
+	}
+
+	if(local.gt == 2)
+	{
+		level.dmrespawning = 1
+		level.jvbot_respawning = 1
+		setcvar "jvbot_respawning" "1"
+	}
+
+	level.jvbot_showavatar = 0
+	level.jvbot_skill = 3
+	level.jvbot_spawner = "spawner_plain"
+	level.jvbot_forceaddbots = 1
+	level.jvbot_notimehandler = 1
+	level.jvbot_dontforceobjectives = 1
+	setcvar "jvbot_allowed" "1"
+
+	cache models/human/multiplayer_allied_army.tik
+	cache models/human/multiplayer_german_winter_type1.tik
+	cache models/human/multiplayer_german_winter_type2.tik
+	cache models/projectiles/m2fgrenade.tik
+
+	iprintln ("Snowbots: enabling " + level.alliesbots + " Allies / " + level.axisbots + " Axis")
+	waitthread global/jv_bots/jv_mp_ai.scr::enable 0 0 0 0
+	iprintln "Snowbots: JV_Bot enable returned"
+	thread botcounter
+end
+
+botcounter:
+	while(1)
+	{
+		local.allies = 0
+		local.axis = 0
+		if(level.actualbots != NIL)
+		{
+			for(local.i = 1; local.i <= level.actualbots.size; local.i++)
+			{
+				local.bot = level.actualbots[local.i]
+				if(local.bot != NIL && local.bot != NULL && isAlive local.bot)
+				{
+					if(local.bot.dmteam == "allies")
+						local.allies = local.allies + 1
+					if(local.bot.dmteam == "axis")
+						local.axis = local.axis + 1
+				}
+			}
+		}
+		huddraw_alpha 97 1
+		huddraw_font 97 "facfont-20"
+		huddraw_color 97 0.5 0.5 0.8
+		huddraw_rect 97 535 100 640 480
+		huddraw_string 97 ("Allies bots: " + local.allies)
+		huddraw_alpha 96 1
+		huddraw_font 96 "facfont-20"
+		huddraw_color 96 0.8 0.3 0.3
+		huddraw_rect 96 535 130 640 480
+		huddraw_string 96 ("Axis bots: " + local.axis)
+		wait 0.5
+	}
 end
 
 //-----------------------------------------------------------------------------

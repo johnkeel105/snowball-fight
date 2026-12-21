@@ -1,7 +1,7 @@
 /**
 Snowball Fight bot combat
 =============================================
-Adapted for Snowball Fight 1.53-test
+Adapted for Snowball Fight 1.54-test
 Vanilla Medal of Honor: Allied Assault 1.11
 
 Bots throw the mod snowball projectile instead of firing guns.
@@ -23,6 +23,8 @@ watch:
 	self.snowball_craftroll = 0
 	self dontdropweapons 1
 	self holster
+	if(self.snowball_inhand != 1)
+		self attachmodel models/projectiles/m2fgrenade.tik tag_weapon_right
 	if(self.dmteam == "axis")
 		self type_grenade "grenade"
 	else
@@ -33,6 +35,7 @@ watch:
 	while(isAlive self)
 	{
 		self holster
+		self dontdropweapons 1
 		if(self.snowball_busy != 1)
 		{
 			local.need = self waitthread needscraft

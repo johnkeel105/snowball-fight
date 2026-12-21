@@ -1,52 +1,33 @@
 /**
 Snowball Fight bot movement
 =============================================
-Adapted for Snowball Fight 1.52-test
+Adapted for Snowball Fight 1.54-test
 Vanilla Medal of Honor: Allied Assault 1.11
 
-Maps with no compiled pathnodes cannot use native runto reliably.
-This mover walks the actor in small per-frame steps with a run
-animation, so travel stays continuous on Backyard and on stock
-multiplayer maps that have no info_pathnode graph.
+Bots move with native runto so ground physics keep their feet
+on the floor. No origin teleport and no rifle run animation.
 ---------------------------------------------
 */
 
-/**
-Move to a destination entity or script origin.
-Stops early if the bot dies or starts crafting.
-*/
 to local.dest:
 	if !(isAlive self && local.dest)
 		end
 	if(self.snowball_crafting == 1)
 		end
 
-	self runto NULL
-	self animloop runfire_forward
+	self.mindist = 0
+	self.leash = 0
+	self runto local.dest
 
-	while(isAlive self && local.dest && self.snowball_crafting != 1 && !(vector_within self.origin local.dest.origin 56))
+	local.elapsed = 0
+	while(isAlive self && local.dest && self.snowball_crafting != 1 && !(vector_within self.origin local.dest.origin 64) && local.elapsed < 8)
 	{
-		local.delta = local.dest.origin - self.origin
-		local.delta[2] = 0
-		local.dist = vector_length local.delta
-		if(local.dist <= 8)
-			break
-
-		// About 220 units per second at a 0.05s server frame.
-		local.step = 11
-		if(local.step > local.dist)
-			local.step = local.dist
-
-		local.nx = self.origin[0] + (local.delta[0] * local.step / local.dist)
-		local.ny = self.origin[1] + (local.delta[1] * local.step / local.dist)
-		local.nz = self.origin[2]
-		self.origin = (local.nx local.ny local.nz)
-
-		self turnto local.dest
-		self animloop runfire_forward
-		waitframe
+		wait 0.25
+		local.elapsed = local.elapsed + 0.25
+		if(isAlive self && self.snowball_crafting != 1)
+			self runto local.dest
 	}
 
 	if(isAlive self && self.snowball_crafting != 1)
-		self anim stand_idle
+		self runto NULL
 end

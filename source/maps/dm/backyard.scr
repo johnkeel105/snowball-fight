@@ -1,8 +1,12 @@
 // Rage in a Cage
 // ARCHITECTURE: Cody "Nemesis" O.
 // SCRIPTING: Cody "Nemesis" O.
-// 1.53-test: team modes spawn 2 Allied army bots and 2 Axis winter bots.
+// 1.54-test: team modes spawn 2 Allied army bots and 2 Axis winter bots.
 main:
+
+// Pathnodes must exist before the engine builds the path graph.
+// CreatePaths runs after this script first waits, so spawn them now.
+	waitthread spawnpathnodes
 
 // set scoreboard messages
 setcvar "g_obj_alliedtext1" "Backyard"
@@ -76,7 +80,7 @@ roundbasedthread:
 end
 
 //-----------------------------------------------------------------------------
-// 1.53-test snowball bots
+// 1.54-test snowball bots
 //-----------------------------------------------------------------------------
 
 precache_snowbots:
@@ -97,7 +101,7 @@ end
 
 snowbots:
 	wait 2
-	iprintln "Snowbots 1.53-test: starting"
+	iprintln "Snowbots 1.54-test: starting"
 
 	local.gt = int(getcvar g_gametype)
 	if(level.gametype != NIL)
@@ -174,6 +178,7 @@ snowbots:
 	}
 
 	thread startpatrols
+	thread botcounter
 	if(local.gt == 2)
 		thread tdm_maintainer
 end
@@ -377,6 +382,57 @@ makespawn local.name local.org local.yaw:
 		if(local.idx <= 0)
 			local.idx = 1
 		level.snowbot_axisspawn[local.idx] = local.spot
+	}
+end
+
+spawnpathnodes:
+	// Walkable yard grid. Spawn origins sit near z 32; nodes are dropped to the floor when paths are built.
+	waitthread makepath ( -200 300 40 )
+	waitthread makepath ( -160 420 40 )
+	waitthread makepath ( -160 560 40 )
+	waitthread makepath ( -120 700 40 )
+	waitthread makepath ( -100 840 40 )
+	waitthread makepath ( -40 960 40 )
+	waitthread makepath ( 40 360 40 )
+	waitthread makepath ( 80 500 40 )
+	waitthread makepath ( 120 640 40 )
+	waitthread makepath ( 160 780 40 )
+	waitthread makepath ( 200 920 40 )
+	waitthread makepath ( 280 420 40 )
+	waitthread makepath ( 280 560 40 )
+	waitthread makepath ( 280 720 40 )
+	waitthread makepath ( 320 860 40 )
+	waitthread makepath ( 400 500 40 )
+	waitthread makepath ( 420 680 40 )
+	waitthread makepath ( 460 820 40 )
+	waitthread makepath ( 400 960 40 )
+	waitthread makepath ( 500 940 40 )
+	waitthread makepath ( 152 824 72 )
+end
+
+makepath local.org:
+	local.node = spawn info_pathnode
+	if(local.node == NIL || local.node == NULL)
+		end
+	local.node.origin = local.org
+end
+
+botcounter:
+	while(1)
+	{
+		local.allies = waitthread countteambots allies
+		local.axis = waitthread countteambots axis
+		huddraw_alpha 97 1
+		huddraw_font 97 "facfont-20"
+		huddraw_color 97 0.5 0.5 0.8
+		huddraw_rect 97 535 100 640 480
+		huddraw_string 97 ("Allies bots: " + local.allies)
+		huddraw_alpha 96 1
+		huddraw_font 96 "facfont-20"
+		huddraw_color 96 0.8 0.3 0.3
+		huddraw_rect 96 535 130 640 480
+		huddraw_string 96 ("Axis bots: " + local.axis)
+		wait 0.5
 	}
 end
 
