@@ -12,7 +12,7 @@ on the floor. No origin teleport and no rifle run animation.
 to local.dest:
 	if !(isAlive self && local.dest)
 		end
-	if(self.snowball_crafting == 1)
+	if(self.snowball_crafting == 1 || self.snowball_busy == 1)
 		end
 
 	self.mindist = 0
@@ -20,14 +20,14 @@ to local.dest:
 	self runto local.dest
 
 	local.elapsed = 0
-	while(isAlive self && local.dest && self.snowball_crafting != 1 && !(vector_within self.origin local.dest.origin 64) && local.elapsed < 8)
+	while(isAlive self && local.dest && self.snowball_crafting != 1 && self.snowball_busy != 1 && !(vector_within self.origin local.dest.origin 64) && local.elapsed < 8)
 	{
 		wait 0.25
 		local.elapsed = local.elapsed + 0.25
-		if(isAlive self && self.snowball_crafting != 1)
+		if(isAlive self && self.snowball_crafting != 1 && self.snowball_busy != 1)
 			self runto local.dest
 	}
 
-	if(isAlive self && self.snowball_crafting != 1)
+	if(isAlive self && self.snowball_crafting != 1 && self.snowball_busy != 1)
 		self runto NULL
 end

@@ -1,0 +1,23 @@
+TIKI
+// Held snowball for bot hands. Animate only: no Weapon init commands.
+// snowball.skd surface name is grenade. The snowball shader paints it white.
+setup
+{
+	scale 0.50
+	path models/snowcontest
+	skelmodel snowball.skd
+	surface grenade shader snowball
+}
+
+init
+{
+	server
+	{
+		classname Animate
+	}
+}
+
+animations
+{
+	idle snowball.skc
+}

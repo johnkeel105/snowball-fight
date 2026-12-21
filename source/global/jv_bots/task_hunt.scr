@@ -72,7 +72,7 @@ action:
 
 	while(isAlive self && self.task == hunt)
 	{
-		if(self.snowball_crafting == 1)
+		if(self.snowball_crafting == 1 || self.snowball_busy == 1)
 		{
 			wait 0.2
 		}

@@ -1,12 +1,15 @@
 // Rage in a Cage
 // ARCHITECTURE: Cody "Nemesis" O.
 // SCRIPTING: Cody "Nemesis" O.
-// 1.60-test: team modes spawn 2 Allied army bots and 2 Axis winter bots.
+// 1.61-test: team modes spawn 2 Allied army bots and 2 Axis winter bots.
 main:
 
 // Pathnodes must exist before the engine builds the path graph.
 // CreatePaths runs after this script first waits, so spawn them now.
 	waitthread spawnpathnodes
+
+// Cache the held-snowball tik before prespawn. cache loads .tik models only.
+	cache models/snowcontest/held_snowball.tik
 
 // set scoreboard messages
 setcvar "g_obj_alliedtext1" "Backyard"
@@ -80,10 +83,11 @@ roundbasedthread:
 end
 
 //-----------------------------------------------------------------------------
-// 1.60-test snowball bots
+// 1.61-test snowball bots
 //-----------------------------------------------------------------------------
 
 precache_snowbots:
+	cache models/snowcontest/held_snowball.tik
 	cache models/fx/dummy.tik
 	cache models/hud/allies.tik
 	cache models/hud/axis.tik
@@ -101,7 +105,7 @@ end
 
 snowbots:
 	wait 2
-	iprintln "Snowbots 1.60-test: starting"
+	iprintln "Snowbots 1.61-test: starting"
 
 	local.gt = int(getcvar g_gametype)
 	if(level.gametype != NIL)
@@ -324,6 +328,7 @@ spawnfallbackone local.model local.team local.org local.yaw local.keepslot:
 	local.bot.health = 100
 	local.bot waitthread global/jv_bots/lib_weapon.scr::armSnowballs
 	local.bot.attackhandler = "anim/jv_bots/attack.scr"
+	local.bot.snowball_watching = 1
 	local.bot thread global/snowball_combat.scr::watch
 	local.bot thread fallbackhunt
 	local.bot thread fallbackrespawn local.model local.team local.org local.yaw
@@ -371,6 +376,11 @@ startpatrols:
 					local.bot.snowbot_patrol = 1
 					local.bot thread fallbackhunt
 				}
+				if(local.bot != NIL && local.bot != NULL && isAlive local.bot && local.bot.snowball_watching != 1)
+				{
+					local.bot.snowball_watching = 1
+					local.bot thread global/snowball_combat.scr::watch
+				}
 			}
 		}
 		if(level.snowbot_fallback != NIL)
@@ -383,6 +393,11 @@ startpatrols:
 					local.bot.snowbot_patrol = 1
 					local.bot thread fallbackhunt
 				}
+				if(local.bot != NIL && local.bot != NULL && isAlive local.bot && local.bot.snowball_watching != 1)
+				{
+					local.bot.snowball_watching = 1
+					local.bot thread global/snowball_combat.scr::watch
+				}
 			}
 		}
 		wait 1
@@ -392,7 +407,7 @@ end
 fallbackhunt:
 	while(isAlive self)
 	{
-		if(self.snowball_crafting == 1)
+		if(self.snowball_crafting == 1 || self.snowball_busy == 1)
 		{
 			wait 0.2
 		}
