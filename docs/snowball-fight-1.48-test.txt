@@ -34,9 +34,11 @@ Gametype: Team Deathmatch (g_gametype 2) or Round-Based (g_gametype 3)
 
 Default: 4 bots total, 2 Allies and 2 Axis.
 
-Join a team and wait a few seconds after spawn. Expected:
-- Console prints that Backyard snowball bots are enabled.
+Stay in Team Match or Round-Based. Bots are enabled immediately after map
+spawn, the same way the working JV_Bot reference map does it. Expected:
+- Console prints "Backyard bot startup reached" and then that bots are enabled.
 - Two Allied bots and two Axis bots appear at the team spawn clusters.
+- If the console says FFA, switch to Team Match (`g_gametype 2`) and reload.
 - Bots walk the yard instead of standing still.
 - Bots throw snowballs at enemies in sight, with a visible arc.
 - Bots do not fire rifles, SMGs, or bullets.

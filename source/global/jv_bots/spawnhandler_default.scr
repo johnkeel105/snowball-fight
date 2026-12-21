@@ -636,6 +636,15 @@ bool noretry:	don't try opposing spawn if no spawn pos is found.
 */
 getspawnposition local.team local.noretry:
 	local.spawnposlist = $(local.team + "spawn")
+	// Snowball Fight 1.48-test: script-spawned origins are not always visible to
+	// $targetname lookups. Fall back to the arrays Backyard fills at map start.
+	if !(local.spawnposlist.size > 0)
+	{
+		if(local.team == "allies" && level.snowbot_alliesspawn)
+			local.spawnposlist = level.snowbot_alliesspawn
+		if(local.team == "axis" && level.snowbot_axisspawn)
+			local.spawnposlist = level.snowbot_axisspawn
+	}
 	// find enabled spawn positions
 	local.j = 1
 	for(local.i = 1; local.i <= local.spawnposlist.size; local.i++)
