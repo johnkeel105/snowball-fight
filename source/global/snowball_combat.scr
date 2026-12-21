@@ -1,7 +1,7 @@
 /**
 Snowball Fight bot combat
 =============================================
-Adapted for Snowball Fight 1.61-test
+Adapted for Snowball Fight 1.62-test
 Vanilla Medal of Honor: Allied Assault 1.11
 
 Bots throw the mod snowball projectile instead of firing guns.
@@ -234,8 +234,8 @@ canthrowat local.other:
 	if(self cansee local.other 360 1400)
 		end 1
 
-	local.eye = self.origin + (0 0 60)
-	local.teye = local.other.origin + (0 0 50)
+	local.eye = self.origin + ( 0 0 60 )
+	local.teye = local.other.origin + ( 0 0 50 )
 	if(sighttrace local.eye local.teye 1)
 		end 1
 end 0
@@ -382,7 +382,7 @@ throwat local.target:
 		self type_grenade "m2frag"
 
 	local.aim = local.target.origin
-	local.aim = local.aim + (0 0 36)
+	local.aim = local.aim + ( 0 0 36 )
 
 	local.spread = 28
 	if(level.jvbot_skill != NIL)
@@ -393,7 +393,7 @@ throwat local.target:
 	local.ox = (randomfloat (local.spread * 2)) - local.spread
 	local.oy = (randomfloat (local.spread * 2)) - local.spread
 	local.oz = randomfloat 12
-	local.aim = local.aim + (local.ox local.oy local.oz)
+	local.aim = local.aim + ( local.ox local.oy local.oz )
 
 	// Stop the patrol run so the toss animation can reach fire_grenade.
 	self runto NULL
@@ -435,13 +435,13 @@ end
 spawnarc local.aim:
 	local.spawned = 0
 	local.start = self.origin
-	local.start = local.start + (0 0 56)
+	local.start = local.start + ( 0 0 56 )
 	if(self.forwardvector != NIL)
 		local.start = local.start + (self.forwardvector * 20)
 
 	local.delta = local.aim - local.start
 	local.dist = vector_length local.delta
-	if(local.dist < 80)
+	if(local.dist < 24)
 		end local.spawned
 
 	local.flight = local.dist / 420
@@ -454,7 +454,7 @@ spawnarc local.aim:
 	local.vx = local.delta[0] / local.flight
 	local.vy = local.delta[1] / local.flight
 	local.vz = (local.delta[2] / local.flight) + (0.5 * local.grav * local.flight)
-	local.vel = (local.vx local.vy local.vz)
+	local.vel = ( local.vx local.vy local.vz )
 
 	local.nade = spawn models/projectiles/m2fgrenade.tik
 	if(local.nade == NIL || local.nade == NULL)
