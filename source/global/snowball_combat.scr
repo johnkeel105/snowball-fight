@@ -1,7 +1,7 @@
 /**
 Snowball Fight bot combat
 =============================================
-Adapted for Snowball Fight 1.58-test
+Adapted for Snowball Fight 1.59-test
 Vanilla Medal of Honor: Allied Assault 1.11
 
 Bots throw the mod snowball projectile instead of firing guns.
@@ -215,11 +215,6 @@ considerenemy local.other local.best local.bestdist:
 	if(local.dist > 1400 || local.dist >= local.bestdist)
 		end local.best
 	if !(self cansee local.other 360 1400)
-		end local.best
-
-	local.eye = self.origin + (0 0 48)
-	local.teye = local.other.origin + (0 0 48)
-	if !(sighttrace local.eye local.teye 1)
 		end local.best
 end local.other
 

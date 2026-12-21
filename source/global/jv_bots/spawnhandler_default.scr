@@ -188,7 +188,7 @@ main local.num:
 				
 			if(level.botenabled[local.num] == 1)
 			{
-				// Snowball Fight 1.58-test: TDM respawn delay, about 3-5 seconds.
+				// Snowball Fight 1.59-test: TDM respawn delay, about 3-5 seconds.
 				wait ( (randomfloat 2) + 3)
 			}
 			level.botremoved[local.num] = 0
@@ -634,7 +634,7 @@ entities in the bsp file.
 string team: allies or axis
 */
 getmodel local.team:
-	// Snowball Fight 1.58-test: Allied bots use the american_army look.
+	// Snowball Fight 1.59-test: Allied bots use the american_army look.
 	// Axis models match the Multiplayer Options german winter 1 and german winter 2 soldiers.
 	if(local.team == axis)
 	{
