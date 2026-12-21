@@ -1,5 +1,5 @@
 // RaildepotFinal
-// 1.71-test: team modes spawn 4 Allied army bots and 4 Axis winter bots.
+// 1.72-test: team modes spawn 4 Allied army bots and 4 Axis winter bots.
 main:
 
 // Pathnodes must exist before the engine builds the path graph.
