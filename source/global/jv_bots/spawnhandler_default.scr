@@ -259,10 +259,18 @@ spawn local.spawnposition local.num:
 	local.name = local.newbot.targetname
 	local.newbot.cur_task_priority = 0
 		
-	while(isAlive local.newbot && local.newbot.handled != 1)
+	local.hiddenwait = 0
+	while(isAlive local.newbot && local.newbot.handled != 1 && local.hiddenwait < 5)
 	{
 		waitframe
-		wait level.jvbot_loopdelay	
+		wait level.jvbot_loopdelay
+		local.hiddenwait = local.hiddenwait + level.jvbot_loopdelay
+	}
+	if(isAlive local.newbot && local.newbot.handled != 1)
+	{
+		// DM maps can miss the objective task handler. Do not leave the bot hidden.
+		local.newbot.handled = 1
+		iprintln "Snowbots: showing bot that was waiting on task handler"
 	}
 	
 	local.newbot ai_on

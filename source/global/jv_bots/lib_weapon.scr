@@ -87,7 +87,7 @@ string name:	bot's name.
 */
 getweapon local.team local.model local.name:
 	// Snowball Fight: every bot uses the frag-grenade slot, which this mod turns into snowballs.
-	local.gun = "Frag Grenade"
+	local.gun = "holstered"
 	local.sight = 1400
 end (local.gun::local.sight)
 
@@ -101,8 +101,10 @@ setweapon local.weaponinfo:
 	local.sight = local.weaponinfo[2]
 
 	self.ammo_grenade = 99
-	self weapon local.gun
 	self type_grenade "m2frag"
+	// Do not force "Frag Grenade" here. That name is not a reliable actor weapon
+	// command on vanilla 1.11 and can abort the spawn thread, leaving bots hidden.
+	self holster
 	self.accuracy = 50 // placeholder value
 
 	if($world.farplane != 0)

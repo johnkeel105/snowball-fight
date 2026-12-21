@@ -1,4 +1,4 @@
-/* Modified for Snowball Fight 1.48-test: default bot weapon is Frag Grenade (snowballs). */
+/* Modified for Snowball Fight 1.49-test: actor spawn keeps the original JV_Bot weapon; combat is snowball-only in script. */
 /**
 Multiplayer Bot TIKI for MoH:AA
 =============================================
@@ -76,7 +76,7 @@ init
    	   	american
 		setsize "-16 -16 0" "16 16 92"
 		health 100
-		weapon "Frag Grenade"
+		weapon "M1 Garand"
 
 		sethelmet "models/equipment/usgear/helmet_ranger_private.tik" 150 0.1 "us_helmet" 
 	}

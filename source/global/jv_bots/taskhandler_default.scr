@@ -28,6 +28,12 @@ http://www.planetmedal.com/freebrief
 ---------------------------------------------
 */
 
+/*
+Modified for Snowball Fight 1.49-test:
+getbombs no longer assumes $bombnode exists, so DM maps cannot abort the
+objective task handler and leave bots hidden.
+*/
+
 /**
 ---------------------------------------------
 Main Task Handler
@@ -206,6 +212,13 @@ end local.outarray
 
 getbombs local.team local.type:
 	local.j = 0
+	// Backyard and other DM maps have no bombnodes. $bombnode.size can abort
+	// this thread on vanilla 1.11, which leaves spawned bots hidden forever.
+	if !($bombnode)
+	{
+		local.cleanbombs = NIL
+		end local.cleanbombs
+	}
 	for(local.i = 1; local.i <= $bombnode.size; local.i++)
 	{
 		local.node = $bombnode[local.i]

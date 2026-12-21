@@ -1,3 +1,4 @@
+/* Modified for Snowball Fight 1.49-test: actor spawn keeps the original JV_Bot weapon; combat is snowball-only in script. */
 animations // Now list all of the animations and any special commands for them
 {
 	$path models/human/animation
