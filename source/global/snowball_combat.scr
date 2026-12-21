@@ -1,7 +1,7 @@
 /**
 Snowball Fight bot combat
 =============================================
-Adapted for Snowball Fight 1.62-test
+Adapted for Snowball Fight 1.63-test
 Vanilla Medal of Honor: Allied Assault 1.11
 
 Bots throw the mod snowball projectile instead of firing guns.
@@ -30,6 +30,11 @@ watch:
 		self type_grenade "m2frag"
 	if(self.snowball_nextthrow == NIL)
 		self.snowball_nextthrow = 0
+	if(level.snowbot_dbg_watch != 1)
+	{
+		level.snowbot_dbg_watch = 1
+		iprintln "Snowbots 1.63-test: watch started"
+	}
 	self waitthread holdSnowball
 
 	while(isAlive self)
@@ -51,11 +56,12 @@ watch:
 	self.snowball_crafting = 0
 	self.snowball_busy = 0
 	self.snowball_watching = 0
-	if(self.snowball_holding == 1)
+	if(self.snowball_prop != NIL && self.snowball_prop != NULL)
 	{
-		self removeattachedmodel tag_weapon_right
-		self.snowball_holding = 0
+		self.snowball_prop remove
+		self.snowball_prop = NIL
 	}
+	self.snowball_holding = 0
 end
 
 /**
@@ -71,15 +77,22 @@ holdSnowball:
 
 	if(self.snowball_ammo > 0)
 	{
-		if(self.snowball_holding != 1)
+		if(self.snowball_prop == NIL || self.snowball_prop == NULL)
 		{
-			self attachmodel models/snowcontest/held_snowball.tik tag_weapon_right
-			self.snowball_holding = 1
+			local.ball = spawn script_model model "models/snowcontest/held_snowball.tik"
+			if(local.ball != NIL && local.ball != NULL)
+			{
+				local.ball notsolid
+				local.ball attach self tag_weapon_right
+				self.snowball_prop = local.ball
+				self.snowball_holding = 1
+			}
 		}
 	}
-	else if(self.snowball_holding == 1)
+	else if(self.snowball_prop != NIL && self.snowball_prop != NULL)
 	{
-		self removeattachedmodel tag_weapon_right
+		self.snowball_prop remove
+		self.snowball_prop = NIL
 		self.snowball_holding = 0
 	}
 end
@@ -128,7 +141,7 @@ craft:
 	self.snowball_crafting = 1
 	self.snowball_busy = 1
 	self runto NULL
-	self animloop crouch_idle
+	self anim crouch_idle
 
 	local.packed = 0
 	local.want = 3
@@ -149,7 +162,7 @@ craft:
 			}
 
 		self runto NULL
-		self animloop crouch_idle
+		self anim crouch_idle
 		self loopsound snd_step_snow
 		self playsound snd_step_snow
 
@@ -162,7 +175,7 @@ craft:
 			if(isAlive self)
 			{
 				self runto NULL
-				self animloop crouch_idle
+				self anim crouch_idle
 			}
 			if(self.snowball_ammo > 0)
 			{
@@ -180,7 +193,7 @@ craft:
 		}
 
 		if(isAlive self)
-			self stoploopsound snd_step_snow
+			self stoploopsound
 
 		if(local.ok == 1 && isAlive self && local.time >= 1.75)
 		{
@@ -196,7 +209,7 @@ craft:
 
 	if(isAlive self)
 	{
-		self stoploopsound snd_step_snow
+		self stoploopsound
 		self anim stand_idle
 	}
 	self.snowball_crafting = 0
@@ -395,16 +408,10 @@ throwat local.target:
 	local.oz = randomfloat 12
 	local.aim = local.aim + ( local.ox local.oy local.oz )
 
-	// Stop the patrol run so the toss animation can reach fire_grenade.
 	self runto NULL
 	self turnto local.target
-	self lookat local.target
 
-	local.tossanim = self calcgrenadetoss2 local.aim 420
 	local.spawned = self waitthread spawnarc local.aim
-	if(local.tossanim != NIL && local.tossanim != NULL && local.tossanim != "" && local.tossanim != "none" && local.tossanim != "failed")
-		self animscript local.tossanim
-
 	if(local.spawned == 1)
 	{
 		self.snowball_ammo = self.snowball_ammo - 1
@@ -412,10 +419,14 @@ throwat local.target:
 			self.snowball_ammo = 0
 		self.ammo_grenade = self.snowball_ammo
 		self waitthread holdSnowball
+		if(level.snowbot_dbg_throw != 1)
+		{
+			level.snowbot_dbg_throw = 1
+			iprintln "Snowbots 1.63-test: spawnarc fired"
+		}
 	}
 
-	// Let the wind-up finish before the patrol loop issues runto again.
-	wait 0.7
+	wait 0.4
 
 	local.delay = 2.15
 	if(level.jvbot_skill != NIL)
