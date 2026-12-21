@@ -1,7 +1,7 @@
 /**
 Snowball Fight bot combat
 =============================================
-Adapted for Snowball Fight 1.59-test
+Adapted for Snowball Fight 1.60-test
 Vanilla Medal of Honor: Allied Assault 1.11
 
 Bots throw the mod snowball projectile instead of firing guns.
@@ -187,11 +187,24 @@ findenemy:
 		}
 	}
 
-	if($ai)
+	// JV_Bot names every bot "ai", so $ai is a multi-entity group.
+	// Scan the arrays Backyard and JV_Bot already fill. Fallback bots are not in $ai.
+	if(level.actualbots != NIL)
 	{
-		for(local.i = 1; local.i <= $ai.size; local.i++)
+		for(local.i = 1; local.i <= level.actualbots.size; local.i++)
 		{
-			local.other = $ai[local.i]
+			local.other = level.actualbots[local.i]
+			local.best = self waitthread considerenemy local.other local.best local.bestdist
+			if(local.best != NIL && local.best != NULL)
+				local.bestdist = vector_length (local.best.origin - self.origin)
+		}
+	}
+
+	if(level.snowbot_fallback != NIL)
+	{
+		for(local.i = 1; local.i <= level.snowbot_fallback.size; local.i++)
+		{
+			local.other = level.snowbot_fallback[local.i]
 			local.best = self waitthread considerenemy local.other local.best local.bestdist
 			if(local.best != NIL && local.best != NULL)
 				local.bestdist = vector_length (local.best.origin - self.origin)

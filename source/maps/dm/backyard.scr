@@ -1,7 +1,7 @@
 // Rage in a Cage
 // ARCHITECTURE: Cody "Nemesis" O.
 // SCRIPTING: Cody "Nemesis" O.
-// 1.59-test: team modes spawn 2 Allied army bots and 2 Axis winter bots.
+// 1.60-test: team modes spawn 2 Allied army bots and 2 Axis winter bots.
 main:
 
 // Pathnodes must exist before the engine builds the path graph.
@@ -80,7 +80,7 @@ roundbasedthread:
 end
 
 //-----------------------------------------------------------------------------
-// 1.59-test snowball bots
+// 1.60-test snowball bots
 //-----------------------------------------------------------------------------
 
 precache_snowbots:
@@ -101,7 +101,7 @@ end
 
 snowbots:
 	wait 2
-	iprintln "Snowbots 1.59-test: starting"
+	iprintln "Snowbots 1.60-test: starting"
 
 	local.gt = int(getcvar g_gametype)
 	if(level.gametype != NIL)
@@ -470,10 +470,9 @@ end
 
 spawnpathnodes:
 	// Walkable yard grid. Spawn origins sit near z 32; nodes are dropped to the floor when paths are built.
-	waitthread makepath ( -152 320 40 )
-	waitthread makepath ( -216 280 40 )
-	waitthread makepath ( 464 960 40 )
-	waitthread makepath ( 488 904 40 )
+	// Keep this list identical to the 1.56-test grid. After the first successful load, vanilla 1.11
+	// writes maps/dm/backyard.pth. The next load reuses those saved nodes. Spawning even one extra
+	// info_pathnode reads past the saved node list and drops the map during script start.
 	waitthread makepath ( -200 300 40 )
 	waitthread makepath ( -160 420 40 )
 	waitthread makepath ( -160 560 40 )
