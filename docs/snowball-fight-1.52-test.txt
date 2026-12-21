@@ -1,0 +1,59 @@
+Snowball Fight 1.52-test
+========================
+
+Test build of Snowball Fight with JV_Bot 1.1 integrated and adapted so bots
+throw snowballs. This is a test build, not a final 1.4 release.
+
+In-game version message: "Snow Contest v1.52-test"
+Server console: "Snowball Fight 1.52-test: top-priority fixes loaded"
+
+Credits
+-------
+JV_Bot v1.1 is by jv_map (Jeroen Vrijkorte). The original JV_Bot readme and
+changelog are preserved as:
+
+- docs/jv_bot_1.1_readme.txt
+- docs/jv_bot_1.1_changes.txt
+
+Install for testing
+-------------------
+1. Remove older Snowball Fight pk3s from MOHAA main.
+2. Put releases/v1.52-test/zzzdossnowballfight1.52test.pk3 in main.
+3. Use vanilla MOHAA 1.11.
+4. Load dm/backyard in Team Deathmatch or Round-Based.
+
+Backyard 2v2 bot test
+---------------------
+Default: 2 Allies and 2 Axis.
+
+Expected:
+- Allied bots wear the US Army jacket and long pants, matching american_army.
+- Axis bots wear german winter 1 and german winter 2.
+- Bots walk the yard in a continuous run, without 0.4 second hops.
+- Bots start with 6 snowballs and crouch to pack more when down to 2 or fewer.
+- backyard.bsp is unchanged.
+
+Pathnodes
+---------
+MOHAA 1.11 loads maps/<map>.pth before entities spawn, if the path file matches
+the BSP map time. It then spawns info_pathnode entities from the BSP entity
+lump. After the map script starts, it builds path connections if the .pth was
+not loaded. The working JV_Bot reference map obj_mnstry_bots ships both
+info_pathnode entities in the BSP and a .pth file.
+
+backyard.bsp has no info_pathnode entities and no .pth. Stock Allied Assault
+multiplayer maps also often have no AI path graph. A .pth can supply paths
+without editing a BSP, but each file must match that map's BSP timestamp, and
+the format is an engine archive. Script-spawned info_pathnodes only join the
+graph if they exist before path building, and a loaded .pth skips that rebuild.
+There is no normal script command that rebuilds paths later. 1.52-test therefore
+moves bots with a script stepper that does not need pathnodes, so the same
+movement can be used on maps whose BSPs we do not ship.
+
+1.52-test changes
+-----------------
+- Replaced the 28-unit / 0.4s origin hops with per-frame movement and a run animation.
+- Crafting starts at 2 snowballs or fewer, and a nearby visible enemy no longer
+  cancels it unless that enemy is within 180 units.
+- Allied bots use multiplayer_allied_army.tik.
+- Axis bots stay on multiplayer_german_winter_type1 and type2.

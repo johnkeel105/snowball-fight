@@ -646,8 +646,8 @@ Original entities are removed. Internal use.
 */
 spawnsetup:
 	// setup spawn presets
-	// Snowball Fight 1.51-test: winter skins. Axis uses the stock german winter 1/2 soldiers.
-	local.alliesdefault = "human/multiplayer_allied_winter_type2.tik"
+	// Snowball Fight 1.52-test: Allied army skin, Axis german winter 1/2.
+	local.alliesdefault = "human/multiplayer_allied_army.tik"
 	local.axisdefault = "human/multiplayer_german_winter_type1.tik"
 	
 	if($alliesspawnpreset)

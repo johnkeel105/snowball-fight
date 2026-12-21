@@ -81,7 +81,7 @@ action:
 			// Keep moving between nearby yard nodes while the snowball watcher fights.
 			local.node = waitthread picknode
 			if(local.node != NIL && local.node != NULL)
-				self waitthread maps/dm/backyard.scr::yardmove local.node
+				self waitthread global/snowball_move.scr::to local.node
 			else
 				wait 0.4
 		}
@@ -89,7 +89,7 @@ action:
 		{
 			local.node = waitthread picknode
 			if(local.node != NIL && local.node != NULL)
-				self waitthread maps/dm/backyard.scr::yardmove local.node
+				self waitthread global/snowball_move.scr::to local.node
 			else
 				wait 0.5
 		}
