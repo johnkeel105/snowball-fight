@@ -116,24 +116,19 @@ setweapon local.weaponinfo:
 end
 
 /**
-Remove the spawn rifle and put a snowball in the right hand.
-Do not call give or weapon. On actors those commands run
-global/weapon.scr and unholster a gun. takeall removes the rifle
-without equipping a replacement. The visible snowball is attached
-to tag_weapon_right.
+Restore the 1.51 actor setup that kept rifles holstered.
+Do not call takeall or dontdropweapons on actors here.
+Vanilla 1.11 lists dontdropweapons with no argument, and a bad
+command before holster aborts the thread and leaves stock rifle AI.
 */
 armSnowballs:
-	self dontdropweapons 1
-	self takeall
-	self holster
 	self.snowball_ammo = 6
 	self.ammo_grenade = 6
 	if(self.dmteam == "axis")
 		self type_grenade "grenade"
 	else
 		self type_grenade "m2frag"
-	self attachmodel models/projectiles/m2fgrenade.tik tag_weapon_right
-	self.snowball_inhand = 1
+	self holster
 end
 
 /**

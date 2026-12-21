@@ -39,7 +39,6 @@ and a throw cooldown.
 AttackMain:
 	self.weaponcommand_done = 1
 	self holster
-	self dontdropweapons 1
 	if(self.snowball_ammo == NIL)
 		self.snowball_ammo = 6
 	self.ammo_grenade = self.snowball_ammo
@@ -98,7 +97,10 @@ FightEnemy:
 		local.away[2] = self.origin[2]
 		local.back = spawn script_origin
 		local.back.origin = local.away
-		self waitthread global/snowball_move.scr::to local.back
+		self runto local.back
+		wait 0.45
+		if(isAlive self)
+			self runto NULL
 		local.back remove
 		end
 	}
@@ -119,7 +121,8 @@ FightEnemy:
 				else
 					local.side.origin = self.origin - (self.forwardvector * 36)
 			}
-			self waitthread global/snowball_move.scr::to local.side
+			self runto local.side
+			wait 0.35
 			local.side remove
 		}
 		else
@@ -130,6 +133,7 @@ FightEnemy:
 		// Lost sight: close the distance instead of firing blindly.
 		self.mindist = 96
 		self.leash = 256
-		self waitthread global/snowball_move.scr::to local.enemy
+		self runto local.enemy
+		wait 0.4
 	}
 end

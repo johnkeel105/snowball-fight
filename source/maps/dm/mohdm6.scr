@@ -42,7 +42,7 @@ end
 
 snowbots:
 	wait 2
-	iprintln "Snowbots 1.54-test: Stalingrad starting"
+	iprintln "Snowbots 1.55-test: Stalingrad starting"
 
 	local.gt = int(getcvar g_gametype)
 	if(level.gametype != NIL)
