@@ -1,4 +1,4 @@
-// Shared snowball bot setup for Snowball Fight 1.69-test.
+// Shared snowball bot setup for Snowball Fight 1.70-test.
 // Map scripts spawn pathnodes before the first wait, then fill spawn and
 // route arrays and set level.snowbot_perteam before threading start.
 // Backyard keeps its own verified inline setup and does not use this file.
@@ -23,7 +23,7 @@ end
 
 start:
 	wait 2
-	iprintln "Snowbots 1.69-test: starting"
+	iprintln "Snowbots 1.70-test: starting"
 
 	local.gt = int(getcvar g_gametype)
 	if(level.gametype != NIL)

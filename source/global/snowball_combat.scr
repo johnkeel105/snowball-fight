@@ -1,7 +1,7 @@
 /**
 Snowball Fight bot combat
 =============================================
-Adapted for Snowball Fight 1.69-test
+Adapted for Snowball Fight 1.70-test
 Vanilla Medal of Honor: Allied Assault 1.11
 
 Bots throw the mod snowball projectile instead of firing guns.
@@ -33,7 +33,7 @@ watch:
 	if(level.snowbot_dbg_watch != 1)
 	{
 		level.snowbot_dbg_watch = 1
-		iprintln "Snowbots 1.69-test: watch started"
+		iprintln "Snowbots 1.70-test: watch started"
 	}
 	self waitthread holdSnowball
 
@@ -83,7 +83,7 @@ holdSnowball:
 			if(local.ball != NIL && local.ball != NULL)
 			{
 				local.ball notsolid
-				local.ball attach self "Bip01 R Hand"
+				local.ball attach self "tag_weapon_right"
 				self.snowball_prop = local.ball
 				self.snowball_holding = 1
 			}
@@ -424,7 +424,7 @@ throwat local.target:
 		if(level.snowbot_dbg_throw != 1)
 		{
 			level.snowbot_dbg_throw = 1
-			iprintln "Snowbots 1.69-test: spawnarc fired"
+			iprintln "Snowbots 1.70-test: spawnarc fired"
 		}
 	}
 
