@@ -19,5 +19,6 @@ init
 
 animations
 {
+	// Same animation file as models/weapons/m2frag_grenade_base.txt.
 	idle snowball.skc
 }
