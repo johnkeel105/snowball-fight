@@ -1,5 +1,5 @@
 // RaildepotFinal
-// 1.74-test: team modes spawn 4 Allied army bots and 4 Axis winter bots.
+// 1.75-test: team modes spawn 4 Allied army bots and 4 Axis winter bots.
 main:
 
 // Pathnodes must exist before the engine builds the path graph.
@@ -36,13 +36,14 @@ setcvar "g_scoreboardpic" "textures/mohmenu/dmloading/raildepotfinal.jpg"
 	level waittill spawn
 
 	// East platform stairs are missing the middle-step face at y -144.
-	// A stock crate covers that sky gap. notsolid keeps the stairs walkable.
+	// Turn the stock crate sideways and sit it flush on the track side.
+	// solid closes the gap. The stair treads and the east stair pathnode stay clear.
 	local.staircrate = spawn script_model model "models/static/indycrate.tik"
 	if(local.staircrate != NIL && local.staircrate != NULL)
 	{
-		local.staircrate.origin = ( 1956 -128 8 )
-		local.staircrate.angles = ( 0 0 0 )
-		local.staircrate notsolid
+		local.staircrate.origin = ( 1956 -119 8 )
+		local.staircrate.angles = ( 0 90 0 )
+		local.staircrate solid
 	}
 
         level.addsnow = 1
