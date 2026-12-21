@@ -1,4 +1,4 @@
-Snowball Fight 1.52-test
+Snowball Fight 1.53-test
 ========================
 
 Test build of Snowball Fight with JV_Bot 1.1 integrated and adapted so bots
