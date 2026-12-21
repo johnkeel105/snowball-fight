@@ -129,6 +129,10 @@ armSnowballs:
 	else
 		self type_grenade "m2frag"
 	self holster
+	// OpenMoHAA forces THINK_WEAPONLESS when the actor has no main weapon.
+	self type_attack weaponless
+	// Visible snowball. attachmodel model tag is the verified two-argument form.
+	self attachmodel models/projectiles/m2fgrenade.tik tag_weapon_right
 end
 
 /**

@@ -94,7 +94,7 @@ init
 		setsize "-16 -16 0" "16 16 92"
 		german
 		health 100
-		weapon "Mauser KAR 98K"
+		// No rifle. Native actor combat unholsters a tik weapon as soon as the bot can move and see an enemy.
 
 		// Make him breathe and mumble
 		exec global/breathe.scr 1 1

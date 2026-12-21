@@ -52,7 +52,7 @@ init
 		american
 		setsize "-16 -16 0" "16 16 92"
 		health 100
-		weapon "M1 Garand"
+		// No rifle. Native actor combat unholsters a tik weapon as soon as the bot can move and see an enemy.
 		sethelmet "models/equipment/usgear/helmet_ranger_private.tik" 150 0.1 "us_helmet"
 	}
 }
