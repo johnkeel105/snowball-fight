@@ -1,12 +1,12 @@
 // Snow Sniper Fury
-// 1.81-test: team modes spawn 12 Allied army bots and 12 Axis winter bots.
+// 1.82-test: team modes spawn 12 Allied army bots and 12 Axis winter bots.
 // Two bots per team man snowball MG42s. One gun in each bunker stays open.
 main:
 
 // Pathnodes must exist before the engine builds the path graph.
 // CreatePaths runs after this script first waits, so spawn them now.
 // Keep this list at exactly 112 nodes. Vanilla 1.11 writes maps/dm/user_98snowsniperfury.pth
-// on first load. Delete that .pth after installing 1.81-test so the new node positions are saved.
+// on first load. Delete that .pth after installing 1.82-test so the new node positions are saved.
 	waitthread spawnpathnodes
 
 // set scoreboard messages
@@ -77,6 +77,7 @@ level waittill spawn
 level.addsnow = 1
 waitthread spawnbotspawns
 waitthread spawnroutenodes
+waitthread spawnlanes
 level.snowbot_perteam = 12
 level.snowbot_crossbias = 1
 level.snowbot_mg = 1
@@ -96,7 +97,7 @@ roundbasedthread:
 end
 
 //-----------------------------------------------------------------------------
-// 1.81-test Snow Sniper Fury pathnodes, 12v12 fallback spawns, and patrol routes.
+// 1.82-test Snow Sniper Fury pathnodes, 12v12 fallback spawns, and patrol routes.
 // The brick wall at y 496-512 stops at x 1200 and resumes at x 1792.
 // The snow patch between those ends is the walkable crossing, floor z 560.
 // A second gap at x 2104-2200 also crosses. The graph is one component.
@@ -277,4 +278,47 @@ spawnroutenodes:
 	waitthread global/snowbots.scr::makeroute 20 ( 1488 920 568 )
 	waitthread global/snowbots.scr::makeroute 21 ( 1888 1240 568 )
 	waitthread global/snowbots.scr::makeroute 22 ( -176 608 570 )
+end
+
+spawnlanes:
+	level.snowbot_lanes = NIL
+	// Short hops, each under 280 units, with a clear line between neighbors.
+	// Lanes run north to south through both brick-wall gaps.
+	// cover 1 marks a crouch stop beside trees, wall corners, or yard cover.
+
+	// West lane through the x 1200-1792 gap.
+	waitthread global/snowbots.scr::makelane 1 ( 1680 1280 568 ) 1
+	waitthread global/snowbots.scr::makelane 1 ( 1608 1080 568 ) 1
+	waitthread global/snowbots.scr::makelane 1 ( 1488 920 568 ) 0
+	waitthread global/snowbots.scr::makelane 1 ( 1600 768 584 ) 0
+	waitthread global/snowbots.scr::makelane 1 ( 1488 544 584 ) 1
+	waitthread global/snowbots.scr::makelane 1 ( 1488 448 570 ) 1
+	waitthread global/snowbots.scr::makelane 1 ( 1424 224 570 ) 0
+	waitthread global/snowbots.scr::makelane 1 ( 1432 56 570 ) 0
+	waitthread global/snowbots.scr::makelane 1 ( 1440 -112 570 ) 0
+	waitthread global/snowbots.scr::makelane 1 ( 1536 -256 570 ) 0
+	waitthread global/snowbots.scr::makelane 1 ( 1632 -400 570 ) 0
+	waitthread global/snowbots.scr::makelane 1 ( 1664 -640 570 ) 1
+	waitthread global/snowbots.scr::makelane 1 ( 1648 -880 570 ) 0
+	waitthread global/snowbots.scr::makelane 1 ( 1664 -1120 570 ) 0
+	waitthread global/snowbots.scr::makelane 1 ( 1560 -1296 570 ) 0
+	waitthread global/snowbots.scr::makelane 1 ( 1456 -1472 570 ) 1
+	waitthread global/snowbots.scr::makelane 1 ( 1448 -1560 562 ) 0
+
+	// East lane through the x 2104-2200 gap.
+	waitthread global/snowbots.scr::makelane 2 ( 1888 1240 568 ) 1
+	waitthread global/snowbots.scr::makelane 2 ( 1856 992 584 ) 1
+	waitthread global/snowbots.scr::makelane 2 ( 1960 880 584 ) 0
+	waitthread global/snowbots.scr::makelane 2 ( 2096 768 584 ) 0
+	waitthread global/snowbots.scr::makelane 2 ( 2160 560 584 ) 1
+	waitthread global/snowbots.scr::makelane 2 ( 2160 320 570 ) 0
+	waitthread global/snowbots.scr::makelane 2 ( 2160 40 570 ) 0
+	waitthread global/snowbots.scr::makelane 2 ( 2160 -240 570 ) 0
+	waitthread global/snowbots.scr::makelane 2 ( 2160 -520 570 ) 0
+	waitthread global/snowbots.scr::makelane 2 ( 2160 -800 570 ) 1
+	waitthread global/snowbots.scr::makelane 2 ( 2340 -1000 570 ) 0
+	waitthread global/snowbots.scr::makelane 2 ( 2340 -1280 570 ) 0
+	waitthread global/snowbots.scr::makelane 2 ( 2340 -1560 570 ) 1
+	waitthread global/snowbots.scr::makelane 2 ( 2340 -1840 570 ) 0
+	waitthread global/snowbots.scr::makelane 2 ( 2360 -1872 562 ) 0
 end

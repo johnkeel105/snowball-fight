@@ -665,7 +665,7 @@ getspawnposition local.team local.noretry:
 		if(local.team == "axis" && level.snowbot_axisspawn)
 			local.spawnposlist = level.snowbot_axisspawn
 	}
-	// Snow Sniper Fury 1.81-test: BSP Allied spawns sit in and around the north
+	// Snow Sniper Fury 1.82-test: BSP Allied spawns sit in and around the north
 	// building. When this map asks for outdoor yards, spawn Allies on the pine spots.
 	if(level.snowbot_yards == 1 && level.snowbot_alliesspawn && (local.team == "allies" || local.team == allies))
 		local.spawnposlist = level.snowbot_alliesspawn

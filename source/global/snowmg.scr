@@ -1,8 +1,8 @@
-// Snow Sniper Fury MG42 gunners for Snowball Fight 1.81-test.
+// Snow Sniper Fury MG42 gunners for Snowball Fight 1.82-test.
 // The map BSP is the untouched 1.76 file, so these guns have no $snowmg tag.
-// Gunners are spawned on the stand behind each MG42. JV_Bot actors ignore the
-// player tele command, and JV_Bot runto pulls a live bot off a stand, so these
-// gunners are not taken from the roaming JV_Bot squad.
+// Spawn uses the same actor path as JV_Bot:
+//   spawn "human/multiplayer_allied_army.tik" origin <stand>
+// then forceActivate, solid, show, and takedamage.
 // A human within 80 units gets the spot. One gun in each bunker stays open.
 
 precache:
@@ -29,12 +29,41 @@ start:
 	level.snowmg_allies_free = randomint 3 + 1
 	level.snowmg_axis_free = randomint 3 + 1
 	iprintln "Snow MG: 2 gunners per team, one MG42 left open"
+	level.snowmg_reported = 0
 
 	while(1)
 	{
 		waitthread fillteam allies
 		waitthread fillteam axis
+		waitthread reportgunners
 		wait 1
+	}
+end
+
+reportgunners:
+	local.n = 0
+	if(level.snowmg_allies != NIL)
+	{
+		for(local.i = 1; local.i <= level.snowmg_allies.size; local.i++)
+		{
+			local.gun = level.snowmg_allies[local.i]
+			if(local.gun != NIL && local.gun != NULL && local.gun.snowmg_gunner != NIL && local.gun.snowmg_gunner != NULL && isAlive local.gun.snowmg_gunner)
+				local.n = local.n + 1
+		}
+	}
+	if(level.snowmg_axis != NIL)
+	{
+		for(local.i = 1; local.i <= level.snowmg_axis.size; local.i++)
+		{
+			local.gun = level.snowmg_axis[local.i]
+			if(local.gun != NIL && local.gun != NULL && local.gun.snowmg_gunner != NIL && local.gun.snowmg_gunner != NULL && isAlive local.gun.snowmg_gunner)
+				local.n = local.n + 1
+		}
+	}
+	if(level.snowmg_reported != local.n)
+	{
+		level.snowmg_reported = local.n
+		iprintln ("Snow MG: " + local.n + " gunners spawned")
 	}
 end
 
@@ -118,14 +147,18 @@ spawngunner local.team local.gun:
 	if(local.team == "axis")
 		local.model = "human/multiplayer_german_winter_type1.tik"
 
+	// Same spawn line JV_Bot uses for a working 1.11 actor.
 	local.bot = spawn local.model origin local.gun.snowmg_stand.origin
 	if(local.bot == NIL || local.bot == NULL)
+	{
+		iprintln "Snow MG: gunner spawn failed"
 		end NULL
+	}
 
 	local.bot.origin = local.gun.snowmg_stand.origin
 	local.bot.angles = ( 0 local.gun.snowmg_yaw 0 )
 	local.bot.dmteam = local.team
-	if(local.team == "allies")
+	if(local.team == "allies" || local.team == allies)
 		local.bot american
 	else
 		local.bot german
@@ -133,6 +166,7 @@ spawngunner local.team local.gun:
 	local.bot.snowbot_gunner = 1
 	local.bot.snowball_busy = 1
 	local.bot.snowbot_yarded = 1
+	local.bot forceActivate
 	local.bot ai_off
 	local.bot solid
 	local.bot show
@@ -234,7 +268,7 @@ gunner local.gun:
 		else
 		{
 			self turnto local.gun.snowmg_face
-			wait 0.3
+			waitthread firedownrange local.gun
 		}
 	}
 
@@ -258,9 +292,25 @@ burst local.gun local.foe:
 	wait 0.35
 end
 
+firedownrange local.gun:
+	if(local.gun.snowmg_face == NIL || local.gun.snowmg_face == NULL)
+		end
+	waitthread holdstand local.gun
+	self turnto local.gun.snowmg_face
+	waitthread fireat local.gun local.gun.snowmg_face.origin
+	wait 0.12
+	if(isAlive self)
+		waitthread fireat local.gun local.gun.snowmg_face.origin
+	wait 0.35
+end
+
 firesnow local.gun local.foe:
-	local.start = local.gun.snowmg_muzzle
 	local.aim = local.foe.origin + ( 0 0 40 )
+	waitthread fireat local.gun local.aim
+end
+
+fireat local.gun local.aim:
+	local.start = local.gun.snowmg_muzzle
 	local.ox = (randomfloat 28) - 14
 	local.oy = (randomfloat 28) - 14
 	local.oz = randomfloat 10

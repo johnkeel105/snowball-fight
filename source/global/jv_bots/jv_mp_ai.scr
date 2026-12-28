@@ -749,6 +749,11 @@ botcontrol:
 			self runto NULL
 			wait 0.2
 		}
+		else if(self.snowbot_lane == 1)
+		{
+			// Snow Sniper Fury lane movers own runto. Do not cancel their hop.
+			wait 0.2
+		}
 		else
 		{
 		local.valid = waitthread checktaskvalidity self.task
