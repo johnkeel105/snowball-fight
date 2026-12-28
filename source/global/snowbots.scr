@@ -1,4 +1,4 @@
-// Shared snowball bot setup for Snowball Fight 1.76-test.
+// Shared snowball bot setup for Snowball Fight 1.77-test.
 // Map scripts spawn pathnodes before the first wait, then fill spawn and
 // route arrays and set level.snowbot_perteam before threading start.
 // Backyard keeps its own verified inline setup and does not use this file.
@@ -23,7 +23,7 @@ end
 
 start:
 	wait 2
-	iprintln "Snowbots 1.76-test: starting"
+	iprintln "Snowbots 1.77-test: starting"
 
 	local.gt = int(getcvar g_gametype)
 	if(level.gametype != NIL)
@@ -361,7 +361,7 @@ end
 fallbackhunt:
 	while(isAlive self)
 	{
-		if(self.snowball_crafting == 1 || self.snowball_busy == 1)
+		if(self.snowball_crafting == 1 || self.snowball_busy == 1 || self.snowbot_gunner == 1)
 		{
 			wait 0.2
 		}
@@ -409,6 +409,27 @@ pickroutenode:
 		}
 		if(local.best != NIL && local.best != NULL)
 			end local.best
+	}
+
+	// Snow Sniper Fury sends most roamers toward the wall crossing.
+	// Other maps keep the original whole-network pick.
+	if(level.snowbot_crossbias == 1 && randomint 100 < 60)
+	{
+		local.choice = NULL
+		local.tries = 0
+		while(local.tries < 16)
+		{
+			local.idx = randomint level.snowbot_nodes.size + 1
+			local.cand = level.snowbot_nodes[local.idx]
+			if(local.cand && local.cand.origin[1] > -200 && local.cand.origin[1] < 820 && !(vector_within self.origin local.cand.origin 220))
+			{
+				local.choice = local.cand
+				break
+			}
+			local.tries++
+		}
+		if(local.choice != NIL && local.choice != NULL)
+			end local.choice
 	}
 
 	// Roam the whole route network. A closer node is used only after a stuck runto.

@@ -1,0 +1,329 @@
+// Snow Sniper Fury MG42 gunners for Snowball Fight 1.77-test.
+// Vanilla 1.11 actors mount a TurretGun with the turret command.
+// JV_Bot then aims with setaimtarget and fires with startfiring.
+// This map's MG42 tik already launches the snowball projectile in DM.
+// Stock JV_Bot machinegun tasks need $mg, $mg_node, and $mg_gunner.
+// This BSP has none of those, and snowball combat holsters every tick,
+// so gunners are assigned here instead of the JV_Bot machinegun task.
+
+start:
+	if(level.snowbot_mg != 1)
+		end
+
+	wait 8
+	waitthread tagguns
+	if(level.snowmg_allies == NIL || level.snowmg_axis == NIL)
+	{
+		println "Snow MG: no team MG42s found"
+		end
+	}
+
+	// Leave one random gun in each bunker open for human players.
+	level.snowmg_allies_free = randomint 3 + 1
+	level.snowmg_axis_free = randomint 3 + 1
+	iprintln "Snow MG: 2 gunners per team, one MG42 left open"
+
+	while(1)
+	{
+		waitthread fillteam allies
+		waitthread fillteam axis
+		wait 1
+	}
+end
+
+tagguns:
+	level.snowmg_allies = NIL
+	level.snowmg_axis = NIL
+	if($snowmg == NIL)
+		end
+
+	local.acount = 0
+	local.xcount = 0
+	for(local.i = 1; local.i <= $snowmg.size; local.i++)
+	{
+		local.gun = $snowmg[local.i]
+		if(local.gun != NIL && local.gun != NULL)
+		{
+		local.gun.snowmg_busy = 0
+		local.gun.snowmg_slot = 0
+		if(local.gun.origin[1] > 0)
+		{
+			local.acount = local.acount + 1
+			level.snowmg_allies[local.acount] = local.gun
+			local.gun.snowmg_team = "allies"
+			local.gun.snowmg_yaw = 270
+			local.standz = local.gun.origin[2] - 54
+			local.gun.snowmg_stand = spawn script_origin
+			local.gun.snowmg_stand.origin = ( 304 624 local.standz )
+		}
+		else
+		{
+			local.xcount = local.xcount + 1
+			level.snowmg_axis[local.xcount] = local.gun
+			local.gun.snowmg_team = "axis"
+			local.gun.snowmg_yaw = 90
+			local.gun.snowmg_stand = spawn script_origin
+			local.standz = 586
+			if(local.gun.origin[2] > 900)
+				local.standz = 922
+			else if(local.gun.origin[2] > 700)
+				local.standz = 746
+			local.gun.snowmg_stand.origin = ( 704 -1440 local.standz )
+		}
+		}
+	}
+end
+
+fillteam local.team:
+	local.guns = level.snowmg_allies
+	local.free = level.snowmg_allies_free
+	if(local.team == "axis")
+	{
+		local.guns = level.snowmg_axis
+		local.free = level.snowmg_axis_free
+	}
+	if(local.guns == NIL)
+		end
+
+	for(local.i = 1; local.i <= local.guns.size; local.i++)
+	{
+		local.gun = local.guns[local.i]
+		if(local.gun != NIL && local.gun != NULL && local.i != local.free)
+		{
+		if(!(local.gun.snowmg_busy == 1 && local.gun.snowmg_gunner != NIL && local.gun.snowmg_gunner != NULL && isAlive local.gun.snowmg_gunner))
+		{
+		if(waitthread playernear local.gun == 0)
+		{
+		local.bot = waitthread pickbot local.team
+		if(local.bot != NIL && local.bot != NULL)
+		{
+		local.gun.snowmg_busy = 1
+		local.gun.snowmg_gunner = local.bot
+		local.bot.snowbot_gunner = 1
+		local.bot thread gunner local.gun
+		}
+		}
+		}
+		}
+	}
+end
+
+pickbot local.team:
+	local.choices = NIL
+	local.count = 0
+	if(level.actualbots != NIL)
+	{
+		for(local.i = 1; local.i <= level.actualbots.size; local.i++)
+		{
+			local.bot = level.actualbots[local.i]
+			if(local.bot != NIL && local.bot != NULL && isAlive local.bot && local.bot.dmteam == local.team && local.bot.snowbot_gunner != 1)
+			{
+				local.count = local.count + 1
+				local.choices[local.count] = local.bot
+			}
+		}
+	}
+	if(level.snowbot_fallback != NIL)
+	{
+		for(local.i = 1; local.i <= level.snowbot_fallback.size; local.i++)
+		{
+			local.bot = level.snowbot_fallback[local.i]
+			if(local.bot != NIL && local.bot != NULL && isAlive local.bot && local.bot.dmteam == local.team && local.bot.snowbot_gunner != 1)
+			{
+				local.count = local.count + 1
+				local.choices[local.count] = local.bot
+			}
+		}
+	}
+	if(local.count <= 0)
+		end NULL
+	local.idx = randomint local.count + 1
+end local.choices[local.idx]
+
+playernear local.gun:
+	if($player == NIL)
+		end 0
+	for(local.i = 1; local.i <= $player.size; local.i++)
+	{
+		local.p = $player[local.i]
+		if(local.p != NIL && local.p != NULL && local.p.ingame == 1 && isAlive local.p)
+		{
+			if(vector_within local.p.origin local.gun.snowmg_stand.origin 80)
+				end 1
+			if(local.p.turret == local.gun)
+				end 1
+		}
+	}
+end 0
+
+gunner local.gun:
+	self endon death
+	self.snowbot_gunner = 1
+	self.snowball_busy = 1
+	self runto local.gun.snowmg_stand
+
+	local.elapsed = 0
+	while(isAlive self && local.elapsed < 16 && !(vector_within self.origin local.gun.snowmg_stand.origin 56))
+	{
+		if(waitthread global/snowmg.scr::playernear local.gun)
+		{
+			self.snowbot_gunner = 0
+			self.snowball_busy = 0
+			local.gun.snowmg_busy = 0
+			local.gun.snowmg_gunner = NIL
+			self runto NULL
+			end
+		}
+		wait 0.25
+		local.elapsed = local.elapsed + 0.25
+		if(isAlive self)
+			self runto local.gun.snowmg_stand
+	}
+
+	if !(isAlive self && vector_within self.origin local.gun.snowmg_stand.origin 72)
+	{
+		self.snowbot_gunner = 0
+		self.snowball_busy = 0
+		local.gun.snowmg_busy = 0
+		local.gun.snowmg_gunner = NIL
+		if(isAlive self)
+			self runto NULL
+		end
+	}
+
+	self runto NULL
+	self unholster
+	// Vanilla actor command used by JV_Bot mggunnersetup.
+	self turret local.gun
+	wait 0.2
+
+	local.aim = spawn script_origin
+	local.aim.origin = local.gun.origin + ( 0 0 8 )
+
+	while(isAlive self)
+	{
+		if(waitthread global/snowmg.scr::playernear local.gun)
+			break
+		if(self.turret != local.gun)
+			self turret local.gun
+
+		self runto NULL
+		local.foe = waitthread findfoe local.gun
+		if(local.foe != NIL && local.foe != NULL && isAlive local.foe)
+		{
+			local.aim unbind
+			local.aim.origin = local.foe.origin + ( 0 0 40 )
+			local.gun setaimtarget local.aim
+			wait 0.35
+			if(isAlive self && isAlive local.foe)
+			{
+				local.gun startfiring
+				wait 0.8
+				local.gun stopfiring
+			}
+		}
+		else
+			wait 0.3
+	}
+
+	if(local.gun != NIL && local.gun != NULL)
+	{
+		local.gun stopfiring
+		local.gun.snowmg_busy = 0
+		local.gun.snowmg_gunner = NIL
+	}
+	if(local.aim != NIL && local.aim != NULL)
+		local.aim remove
+	if(isAlive self)
+	{
+		self.snowbot_gunner = 0
+		self.snowball_busy = 0
+		self holster
+	}
+end
+
+findfoe local.gun:
+	local.best = NULL
+	local.bestdist = 2200
+	if($player != NIL)
+	{
+		for(local.i = 1; local.i <= $player.size; local.i++)
+		{
+			local.p = $player[local.i]
+			if(local.p != NIL && local.p != NULL && local.p.ingame == 1 && isAlive local.p)
+			{
+				local.team = waitthread global/snowball_combat.scr::snowteam local.p
+				if(local.team != NIL && local.team != local.gun.snowmg_team)
+				{
+					if(waitthread inarc local.gun local.p)
+					{
+						local.dist = vector_length ( local.p.origin - local.gun.origin )
+						if(local.dist < local.bestdist)
+						{
+							local.bestdist = local.dist
+							local.best = local.p
+						}
+					}
+				}
+			}
+		}
+	}
+	if(level.actualbots != NIL)
+	{
+		for(local.i = 1; local.i <= level.actualbots.size; local.i++)
+		{
+			local.bot = level.actualbots[local.i]
+			if(local.bot != NIL && local.bot != NULL && isAlive local.bot && local.bot.dmteam != local.gun.snowmg_team)
+			{
+				if(waitthread inarc local.gun local.bot)
+				{
+					local.dist = vector_length ( local.bot.origin - local.gun.origin )
+					if(local.dist < local.bestdist)
+					{
+						local.bestdist = local.dist
+						local.best = local.bot
+					}
+				}
+			}
+		}
+	}
+	if(level.snowbot_fallback != NIL)
+	{
+		for(local.i = 1; local.i <= level.snowbot_fallback.size; local.i++)
+		{
+			local.bot = level.snowbot_fallback[local.i]
+			if(local.bot != NIL && local.bot != NULL && isAlive local.bot && local.bot.dmteam != local.gun.snowmg_team)
+			{
+				if(waitthread inarc local.gun local.bot)
+				{
+					local.dist = vector_length ( local.bot.origin - local.gun.origin )
+					if(local.dist < local.bestdist)
+					{
+						local.bestdist = local.dist
+						local.best = local.bot
+					}
+				}
+			}
+		}
+	}
+end local.best
+
+inarc local.gun local.foe:
+	local.dist = vector_length ( local.foe.origin - local.gun.origin )
+	if(local.dist > 2200 || local.dist < 40)
+		end 0
+	local.yaw = ( vector_toangles ( local.foe.origin - local.gun.origin ) )[1]
+	local.delta = local.yaw - local.gun.snowmg_yaw
+	while(local.delta > 180)
+		local.delta = local.delta - 360
+	while(local.delta < -180)
+		local.delta = local.delta + 360
+	if(local.delta < 0)
+		local.delta = 0 - local.delta
+	if(local.delta > 55)
+		end 0
+	local.eye = local.gun.origin + ( 0 0 8 )
+	local.teye = local.foe.origin + ( 0 0 40 )
+	if !(sighttrace local.eye local.teye 1)
+		end 0
+end 1
