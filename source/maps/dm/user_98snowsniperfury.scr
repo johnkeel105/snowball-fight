@@ -1,12 +1,20 @@
-main: 
+// Snow Sniper Fury
+// 1.76-test: team modes spawn 12 Allied army bots and 12 Axis winter bots.
+main:
 
-// set scoreboard messages 
-setcvar "g_obj_alliedtext1" "Snow Sniper Fury" 
-setcvar "g_obj_alliedtext2" "by MCunha98" 
-setcvar "g_obj_alliedtext3" "" 
-setcvar "g_obj_axistext1" "" 
-setcvar "g_obj_axistext2" "" 
-setcvar "g_obj_axistext3" "" 
+// Pathnodes must exist before the engine builds the path graph.
+// CreatePaths runs after this script first waits, so spawn them now.
+// Keep this list at exactly 112 nodes. Vanilla 1.11 writes maps/dm/user_98snowsniperfury.pth
+// on first load. Delete that .pth if the node count ever changes.
+	waitthread spawnpathnodes
+
+// set scoreboard messages
+setcvar "g_obj_alliedtext1" "Snow Sniper Fury"
+setcvar "g_obj_alliedtext2" "by MCunha98"
+setcvar "g_obj_alliedtext3" ""
+setcvar "g_obj_axistext1" ""
+setcvar "g_obj_axistext2" ""
+setcvar "g_obj_axistext3" ""
 setcvar "g_scoreboardpic" "textures/mohmenu/dmloading/snowsniperfury_loading.jpg"
 
 // 1.4-test: this BSP only has team spawns, so add FFA spawns at team-spawn spots.
@@ -47,32 +55,210 @@ setcvar "g_scoreboardpic" "textures/mohmenu/dmloading/snowsniperfury_loading.jpg
 	local.spawner12.origin = ( 160 -2372 560 )
 	local.spawner12 angle 90
 
-if(level.roundbased) 
- thread roundbasedthread 
+if(level.roundbased)
+	thread roundbasedthread
 
-level waittill prespawn 
+level waittill prespawn
 
-exec global/DMprecache.scr 
+exec global/DMprecache.scr
+waitthread global/snowbots.scr::precache
 exec global/door_locked.scr
-level.script = maps/dm/user_98snowsniperfury.scr 
+level.script = maps/dm/user_98snowsniperfury.scr
 exec global/ambient.scr mohdm3
 
-$world farplane_color "0.752941 0.752941 0.752941" 
-level.fogplane = 4300 
+$world farplane_color "0.752941 0.752941 0.752941"
+level.fogplane = 4300
 $world farplane level.fogplane
 
 level waittill spawn
 
 level.addsnow = 1
-
+waitthread spawnbotspawns
+waitthread spawnroutenodes
+level.snowbot_perteam = 12
+thread global/snowbots.scr::start
 exec global/snowcontest.scr
 
-end 
+end
 
-roundbasedthread: 
- level waitTill prespawn 
- level waittill spawn 
- level.dmrespawning = 0 
- level.dmroundlimit = 5 
- level.clockside = kills
-end 
+roundbasedthread:
+	level waitTill prespawn
+	level waittill spawn
+	level.dmrespawning = 0
+	level.dmroundlimit = 5
+	level.clockside = kills
+end
+
+//-----------------------------------------------------------------------------
+// 1.76-test Snow Sniper Fury pathnodes, 12v12 fallback spawns, and patrol routes.
+// North courtyard and its bunker overlook are one walkable component.
+// South lane and south yard are one walkable component.
+// The brick wall at y 500 separates the courtyards, so the two graphs stay apart.
+// Allied bots spawn on the north yard. Axis bots spawn on the south yard.
+//-----------------------------------------------------------------------------
+
+spawnpathnodes:
+	waitthread global/snowbots.scr::makepath ( -288 732 570 )
+	waitthread global/snowbots.scr::makepath ( -288 924 570 )
+	waitthread global/snowbots.scr::makepath ( -256 540 570 )
+	waitthread global/snowbots.scr::makepath ( -256 1116 570 )
+	waitthread global/snowbots.scr::makepath ( -96 988 570 )
+	waitthread global/snowbots.scr::makepath ( -64 764 570 )
+	waitthread global/snowbots.scr::makepath ( -32 540 570 )
+	waitthread global/snowbots.scr::makepath ( 32 892 570 )
+	waitthread global/snowbots.scr::makepath ( 32 1116 570 )
+	waitthread global/snowbots.scr::makepath ( 96 1116 746 )
+	waitthread global/snowbots.scr::makepath ( 128 636 586 )
+	waitthread global/snowbots.scr::makepath ( 160 604 746 )
+	waitthread global/snowbots.scr::makepath ( 160 796 768 )
+	waitthread global/snowbots.scr::makepath ( 192 988 746 )
+	waitthread global/snowbots.scr::makepath ( 224 828 586 )
+	waitthread global/snowbots.scr::makepath ( 224 1116 586 )
+	waitthread global/snowbots.scr::makepath ( 288 540 570 )
+	waitthread global/snowbots.scr::makepath ( 320 580 746 )
+	waitthread global/snowbots.scr::makepath ( 320 700 746 )
+	waitthread global/snowbots.scr::makepath ( 320 1116 746 )
+	waitthread global/snowbots.scr::makepath ( 416 668 586 )
+	waitthread global/snowbots.scr::makepath ( 416 956 746 )
+	waitthread global/snowbots.scr::makepath ( 448 796 746 )
+	waitthread global/snowbots.scr::makepath ( 480 1084 586 )
+	waitthread global/snowbots.scr::makepath ( 512 860 586 )
+	waitthread global/snowbots.scr::makepath ( 544 572 730 )
+	waitthread global/snowbots.scr::makepath ( 608 540 570 )
+	waitthread global/snowbots.scr::makepath ( 704 1116 586 )
+	waitthread global/snowbots.scr::makepath ( 736 892 586 )
+	waitthread global/snowbots.scr::makepath ( 768 636 666 )
+	waitthread global/snowbots.scr::makepath ( 864 540 570 )
+	waitthread global/snowbots.scr::makepath ( 928 732 570 )
+	waitthread global/snowbots.scr::makepath ( 928 1116 570 )
+	waitthread global/snowbots.scr::makepath ( 960 956 570 )
+	waitthread global/snowbots.scr::makepath ( -296 -2784 570 )
+	waitthread global/snowbots.scr::makepath ( -296 -2272 570 )
+	waitthread global/snowbots.scr::makepath ( -296 -1984 570 )
+	waitthread global/snowbots.scr::makepath ( -296 -1760 570 )
+	waitthread global/snowbots.scr::makepath ( -296 -1376 570 )
+	waitthread global/snowbots.scr::makepath ( -296 -1024 570 )
+	waitthread global/snowbots.scr::makepath ( -168 -2496 570 )
+	waitthread global/snowbots.scr::makepath ( -136 -1568 570 )
+	waitthread global/snowbots.scr::makepath ( -104 -2144 570 )
+	waitthread global/snowbots.scr::makepath ( -40 -1152 570 )
+	waitthread global/snowbots.scr::makepath ( -8 -2816 570 )
+	waitthread global/snowbots.scr::makepath ( 56 -1824 570 )
+	waitthread global/snowbots.scr::makepath ( 120 -2080 570 )
+	waitthread global/snowbots.scr::makepath ( 120 -1472 570 )
+	waitthread global/snowbots.scr::makepath ( 184 -2592 570 )
+	waitthread global/snowbots.scr::makepath ( 216 -2304 570 )
+	waitthread global/snowbots.scr::makepath ( 312 -1088 570 )
+	waitthread global/snowbots.scr::makepath ( 344 -2816 570 )
+	waitthread global/snowbots.scr::makepath ( 344 -2016 602 )
+	waitthread global/snowbots.scr::makepath ( 440 -2432 570 )
+	waitthread global/snowbots.scr::makepath ( 440 -1344 570 )
+	waitthread global/snowbots.scr::makepath ( 472 -1760 586 )
+	waitthread global/snowbots.scr::makepath ( 600 -2208 586 )
+	waitthread global/snowbots.scr::makepath ( 632 -2624 570 )
+	waitthread global/snowbots.scr::makepath ( 664 -1600 586 )
+	waitthread global/snowbots.scr::makepath ( 664 -1152 570 )
+	waitthread global/snowbots.scr::makepath ( 760 -1888 586 )
+	waitthread global/snowbots.scr::makepath ( 792 -2432 570 )
+	waitthread global/snowbots.scr::makepath ( 792 -1344 570 )
+	waitthread global/snowbots.scr::makepath ( 856 -2816 570 )
+	waitthread global/snowbots.scr::makepath ( 920 -2176 586 )
+	waitthread global/snowbots.scr::makepath ( 920 -1568 586 )
+	waitthread global/snowbots.scr::makepath ( 984 -2560 570 )
+	waitthread global/snowbots.scr::makepath ( 1016 -1920 586 )
+	waitthread global/snowbots.scr::makepath ( 1016 -1184 570 )
+	waitthread global/snowbots.scr::makepath ( 1112 -2336 586 )
+	waitthread global/snowbots.scr::makepath ( 1176 -2816 570 )
+	waitthread global/snowbots.scr::makepath ( 1176 -1504 586 )
+	waitthread global/snowbots.scr::makepath ( 1240 -1760 570 )
+	waitthread global/snowbots.scr::makepath ( 1272 -2144 570 )
+	waitthread global/snowbots.scr::makepath ( 1272 -1056 570 )
+	waitthread global/snowbots.scr::makepath ( 1304 -512 570 )
+	waitthread global/snowbots.scr::makepath ( 1336 -2496 570 )
+	waitthread global/snowbots.scr::makepath ( 1336 480 570 )
+	waitthread global/snowbots.scr::makepath ( 1400 -1440 570 )
+	waitthread global/snowbots.scr::makepath ( 1400 -800 570 )
+	waitthread global/snowbots.scr::makepath ( 1400 192 570 )
+	waitthread global/snowbots.scr::makepath ( 1464 -160 570 )
+	waitthread global/snowbots.scr::makepath ( 1496 -2816 570 )
+	waitthread global/snowbots.scr::makepath ( 1496 -2272 570 )
+	waitthread global/snowbots.scr::makepath ( 1560 -1120 570 )
+	waitthread global/snowbots.scr::makepath ( 1592 -1984 570 )
+	waitthread global/snowbots.scr::makepath ( 1592 -1664 570 )
+	waitthread global/snowbots.scr::makepath ( 1592 -512 570 )
+	waitthread global/snowbots.scr::makepath ( 1656 -2592 570 )
+	waitthread global/snowbots.scr::makepath ( 1656 448 570 )
+	waitthread global/snowbots.scr::makepath ( 1688 -800 570 )
+	waitthread global/snowbots.scr::makepath ( 1688 -256 570 )
+	waitthread global/snowbots.scr::makepath ( 1688 96 570 )
+	waitthread global/snowbots.scr::makepath ( 1752 -2816 570 )
+	waitthread global/snowbots.scr::makepath ( 1752 -2304 570 )
+	waitthread global/snowbots.scr::makepath ( 1752 -1408 570 )
+	waitthread global/snowbots.scr::makepath ( 1848 -1696 570 )
+	waitthread global/snowbots.scr::makepath ( 1880 -1056 570 )
+	waitthread global/snowbots.scr::makepath ( 1944 -2688 570 )
+	waitthread global/snowbots.scr::makepath ( 1944 -1920 570 )
+	waitthread global/snowbots.scr::makepath ( 1976 -2176 570 )
+	waitthread global/snowbots.scr::makepath ( 1976 -1408 594 )
+	waitthread global/snowbots.scr::makepath ( 2104 -2368 570 )
+	waitthread global/snowbots.scr::makepath ( 2104 -1600 570 )
+	waitthread global/snowbots.scr::makepath ( 2136 -2816 570 )
+	waitthread global/snowbots.scr::makepath ( 2168 -1248 570 )
+	waitthread global/snowbots.scr::makepath ( 2296 -1984 570 )
+	waitthread global/snowbots.scr::makepath ( 2328 -2624 570 )
+	waitthread global/snowbots.scr::makepath ( 2360 -2304 570 )
+	waitthread global/snowbots.scr::makepath ( 2360 -1760 570 )
+	waitthread global/snowbots.scr::makepath ( 2360 -1472 570 )
+	waitthread global/snowbots.scr::makepath ( 2360 -1024 570 )
+end
+
+spawnbotspawns:
+	level.snowbot_alliesspawn = NIL
+	level.snowbot_axisspawn = NIL
+	// 12 outdoor Allied spawns on the north yard, 12 outdoor Axis spawns on the south yard.
+	// Teammates are at least 64 units apart. The courtyards keep the teams far apart.
+	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 704 820 578 ) 270
+	waitthread global/snowbots.scr::makespawn "alliesspawn" ( -208 1132 562 ) 270
+	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 32 604 562 ) 270
+	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 944 1132 562 ) 270
+	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 512 1108 578 ) 270
+	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 944 604 562 ) 270
+	waitthread global/snowbots.scr::makespawn "alliesspawn" ( -208 820 562 ) 270
+	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 32 964 562 ) 270
+	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 944 868 562 ) 270
+	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 512 700 578 ) 270
+	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 728 1060 578 ) 270
+	waitthread global/snowbots.scr::makespawn "alliesspawn" ( -184 604 562 ) 270
+	waitthread global/snowbots.scr::makespawn "axisspawn" ( 1448 -1560 562 ) 90
+	waitthread global/snowbots.scr::makespawn "axisspawn" ( -304 -2832 562 ) 90
+	waitthread global/snowbots.scr::makespawn "axisspawn" ( 2360 -2832 562 ) 90
+	waitthread global/snowbots.scr::makespawn "axisspawn" ( 104 -1560 562 ) 90
+	waitthread global/snowbots.scr::makespawn "axisspawn" ( 1016 -2808 562 ) 90
+	waitthread global/snowbots.scr::makespawn "axisspawn" ( 2360 -1872 562 ) 90
+	waitthread global/snowbots.scr::makespawn "axisspawn" ( 1688 -2352 562 ) 90
+	waitthread global/snowbots.scr::makespawn "axisspawn" ( 344 -2424 562 ) 90
+	waitthread global/snowbots.scr::makespawn "axisspawn" ( -304 -2136 562 ) 90
+	waitthread global/snowbots.scr::makespawn "axisspawn" ( 1208 -2064 562 ) 90
+	waitthread global/snowbots.scr::makespawn "axisspawn" ( 1520 -2832 562 ) 90
+	waitthread global/snowbots.scr::makespawn "axisspawn" ( 1952 -1560 586 ) 90
+end
+
+spawnroutenodes:
+	level.snowbot_nodes = NIL
+	waitthread global/snowbots.scr::makeroute 1 ( -96 988 570 )
+	waitthread global/snowbots.scr::makeroute 2 ( 32 892 570 )
+	waitthread global/snowbots.scr::makeroute 3 ( 320 580 746 )
+	waitthread global/snowbots.scr::makeroute 4 ( 512 860 586 )
+	waitthread global/snowbots.scr::makeroute 5 ( 736 892 586 )
+	waitthread global/snowbots.scr::makeroute 6 ( 928 1116 570 )
+	waitthread global/snowbots.scr::makeroute 7 ( 768 636 666 )
+	waitthread global/snowbots.scr::makeroute 8 ( 1400 192 570 )
+	waitthread global/snowbots.scr::makeroute 9 ( 1336 480 570 )
+	waitthread global/snowbots.scr::makeroute 10 ( 1400 -800 570 )
+	waitthread global/snowbots.scr::makeroute 11 ( 600 -2208 586 )
+	waitthread global/snowbots.scr::makeroute 12 ( 1272 -2144 570 )
+	waitthread global/snowbots.scr::makeroute 13 ( 1944 -1920 570 )
+	waitthread global/snowbots.scr::makeroute 14 ( -296 -2272 570 )
+	waitthread global/snowbots.scr::makeroute 15 ( 856 -2816 570 )
+	waitthread global/snowbots.scr::makeroute 16 ( 1752 -2816 570 )
+end

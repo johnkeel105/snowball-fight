@@ -1,4 +1,4 @@
-// Shared snowball bot setup for Snowball Fight 1.75-test.
+// Shared snowball bot setup for Snowball Fight 1.76-test.
 // Map scripts spawn pathnodes before the first wait, then fill spawn and
 // route arrays and set level.snowbot_perteam before threading start.
 // Backyard keeps its own verified inline setup and does not use this file.
@@ -23,7 +23,7 @@ end
 
 start:
 	wait 2
-	iprintln "Snowbots 1.75-test: starting"
+	iprintln "Snowbots 1.76-test: starting"
 
 	local.gt = int(getcvar g_gametype)
 	if(level.gametype != NIL)
@@ -243,6 +243,8 @@ fallbackspawn:
 		local.spot = waitthread pickspawn allies local.i
 		if(local.spot != NIL && local.spot != NULL)
 			waitthread spawnfallbackone "human/multiplayer_allied_army.tik" allies local.spot.origin local.spot.yaw
+		// Stagger fallback spawns so 12 actors and held snowballs come up cleanly on 1.11.
+		wait 0.15
 	}
 	local.n = level.axisbots
 	if(local.n == NIL)
@@ -255,6 +257,7 @@ fallbackspawn:
 			local.model = "human/multiplayer_german_winter_type2.tik"
 		if(local.spot != NIL && local.spot != NULL)
 			waitthread spawnfallbackone local.model axis local.spot.origin local.spot.yaw
+		wait 0.15
 	}
 end
 
