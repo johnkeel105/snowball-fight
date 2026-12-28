@@ -1,12 +1,12 @@
 // Snow Sniper Fury
-// 1.78-test: team modes spawn 12 Allied army bots and 12 Axis winter bots.
+// 1.79-test: team modes spawn 12 Allied army bots and 12 Axis winter bots.
 // Two bots per team man snowball MG42s. One gun in each bunker stays open.
 main:
 
 // Pathnodes must exist before the engine builds the path graph.
 // CreatePaths runs after this script first waits, so spawn them now.
 // Keep this list at exactly 112 nodes. Vanilla 1.11 writes maps/dm/user_98snowsniperfury.pth
-// on first load. Delete that .pth after installing 1.78-test so the new node positions are saved.
+// on first load. Delete that .pth after installing 1.79-test so the new node positions are saved.
 	waitthread spawnpathnodes
 
 // set scoreboard messages
@@ -63,6 +63,7 @@ level waittill prespawn
 
 exec global/DMprecache.scr
 waitthread global/snowbots.scr::precache
+waitthread global/snowmg.scr::precache
 exec global/door_locked.scr
 level.script = maps/dm/user_98snowsniperfury.scr
 exec global/ambient.scr mohdm3
@@ -94,7 +95,7 @@ roundbasedthread:
 end
 
 //-----------------------------------------------------------------------------
-// 1.78-test Snow Sniper Fury pathnodes, 12v12 fallback spawns, and patrol routes.
+// 1.79-test Snow Sniper Fury pathnodes, 12v12 fallback spawns, and patrol routes.
 // The brick wall at y 496-512 stops at x 1200 and resumes at x 1792.
 // The snow patch between those ends is the walkable crossing, floor z 560.
 // A second gap at x 2104-2200 also crosses. The graph is one component.

@@ -1,20 +1,24 @@
-// Snow Sniper Fury MG42 gunners for Snowball Fight 1.78-test.
-// Vanilla 1.11 actors mount a TurretGun with the turret command.
-// JV_Bot then aims with setaimtarget and fires with startfiring.
-// This map's MG42 tik already launches the snowball projectile in DM.
-// Stock JV_Bot machinegun tasks need $mg, $mg_node, and $mg_gunner.
-// This BSP has none of those, and snowball combat holsters every tick,
-// so gunners are assigned here instead of the JV_Bot machinegun task.
+// Snow Sniper Fury MG42 gunners for Snowball Fight 1.79-test.
+// The map BSP is the untouched 1.76 file, so these guns have no $snowmg tag.
+// Positions, muzzles, and standing spots are hardcoded from that BSP.
+// Gunners never mount a turret. They face the firing arc and launch
+// flysnowball bursts from the MG muzzle. A human within 80 units gets the spot.
+
+precache:
+	cache models/snowcontest/held_snowball.tik
+	cache models/fx/muzflash.tik
+	cache models/fx/m2fgrenadeexplosion.tik
+end
 
 start:
 	if(level.snowbot_mg != 1)
 		end
 
 	wait 8
-	waitthread tagguns
+	waitthread setupguns
 	if(level.snowmg_allies == NIL || level.snowmg_axis == NIL)
 	{
-		println "Snow MG: no team MG42s found"
+		println "Snow MG: gun spots were not created"
 		end
 	}
 
@@ -31,48 +35,40 @@ start:
 	}
 end
 
-tagguns:
+setupguns:
 	level.snowmg_allies = NIL
 	level.snowmg_axis = NIL
-	if($snowmg == NIL)
-		end
 
-	local.acount = 0
-	local.xcount = 0
-	for(local.i = 1; local.i <= $snowmg.size; local.i++)
-	{
-		local.gun = $snowmg[local.i]
-		if(local.gun != NIL && local.gun != NULL)
-		{
-		local.gun.snowmg_busy = 0
-		local.gun.snowmg_slot = 0
-		if(local.gun.origin[1] > 0)
-		{
-			local.acount = local.acount + 1
-			level.snowmg_allies[local.acount] = local.gun
-			local.gun.snowmg_team = "allies"
-			local.gun.snowmg_yaw = 270
-			local.standz = local.gun.origin[2] - 54
-			local.gun.snowmg_stand = spawn script_origin
-			local.gun.snowmg_stand.origin = ( 304 624 local.standz )
-		}
-		else
-		{
-			local.xcount = local.xcount + 1
-			level.snowmg_axis[local.xcount] = local.gun
-			local.gun.snowmg_team = "axis"
-			local.gun.snowmg_yaw = 90
-			local.gun.snowmg_stand = spawn script_origin
-			local.standz = 586
-			if(local.gun.origin[2] > 900)
-				local.standz = 922
-			else if(local.gun.origin[2] > 700)
-				local.standz = 746
-			local.gun.snowmg_stand.origin = ( 704 -1440 local.standz )
-		}
-		}
-	}
+	// North Allied bunker. BSP origins, angle 270, facing south.
+	level.snowmg_allies[1] = waitthread makegun "allies" 270 ( 302 555 800 ) ( 302 531 808 ) ( 304 624 746 ) ( 304 200 746 ) ( 304 720 746 )
+	level.snowmg_allies[2] = waitthread makegun "allies" 270 ( 302 555 960 ) ( 302 531 968 ) ( 304 624 906 ) ( 304 200 906 ) ( 304 720 906 )
+	level.snowmg_allies[3] = waitthread makegun "allies" 270 ( 302 555 1120 ) ( 302 531 1128 ) ( 304 624 1066 ) ( 304 200 1066 ) ( 304 720 1066 )
+
+	// South Axis bunker. BSP origins, angle 90, facing north.
+	level.snowmg_axis[1] = waitthread makegun "axis" 90 ( 718 -1373 640 ) ( 718 -1349 648 ) ( 704 -1440 586 ) ( 704 -1000 586 ) ( 704 -1520 586 )
+	level.snowmg_axis[2] = waitthread makegun "axis" 90 ( 702 -1373 784 ) ( 702 -1349 792 ) ( 704 -1440 746 ) ( 704 -1000 746 ) ( 704 -1520 746 )
+	level.snowmg_axis[3] = waitthread makegun "axis" 90 ( 702 -1373 960 ) ( 702 -1349 968 ) ( 704 -1440 922 ) ( 704 -1000 922 ) ( 704 -1520 922 )
 end
+
+makegun local.team local.yaw local.origin local.muzzle local.stand local.face local.away:
+	local.gun = spawn script_origin
+	if(local.gun == NIL || local.gun == NULL)
+		end NULL
+
+	local.gun.origin = local.origin
+	local.gun.snowmg_team = local.team
+	local.gun.snowmg_yaw = local.yaw
+	local.gun.snowmg_muzzle = local.muzzle
+	local.gun.snowmg_busy = 0
+	local.gun.snowmg_gunner = NIL
+
+	local.gun.snowmg_stand = spawn script_origin
+	local.gun.snowmg_stand.origin = local.stand
+	local.gun.snowmg_face = spawn script_origin
+	local.gun.snowmg_face.origin = local.face
+	local.gun.snowmg_away = spawn script_origin
+	local.gun.snowmg_away.origin = local.away
+end local.gun
 
 fillteam local.team:
 	local.guns = level.snowmg_allies
@@ -150,11 +146,37 @@ playernear local.gun:
 		{
 			if(vector_within local.p.origin local.gun.snowmg_stand.origin 80)
 				end 1
-			if(local.p.turret == local.gun)
+			if(vector_within local.p.origin local.gun.origin 80)
 				end 1
 		}
 	}
 end 0
+
+release local.gun:
+	if(local.gun != NIL && local.gun != NULL)
+	{
+		local.gun.snowmg_busy = 0
+		local.gun.snowmg_gunner = NIL
+	}
+	if(isAlive self)
+	{
+		self.snowbot_gunner = 0
+		self.snowball_busy = 0
+		self runto NULL
+		self lookat NULL
+	}
+end
+
+stepoff local.gun:
+	waitthread release local.gun
+	if(isAlive self && local.gun != NIL && local.gun != NULL && local.gun.snowmg_away != NIL && local.gun.snowmg_away != NULL)
+	{
+		self runto local.gun.snowmg_away
+		wait 0.8
+		if(isAlive self)
+			self runto NULL
+	}
+end
 
 gunner local.gun:
 	self endon death
@@ -167,11 +189,7 @@ gunner local.gun:
 	{
 		if(waitthread global/snowmg.scr::playernear local.gun)
 		{
-			self.snowbot_gunner = 0
-			self.snowball_busy = 0
-			local.gun.snowmg_busy = 0
-			local.gun.snowmg_gunner = NIL
-			self runto NULL
+			waitthread global/snowmg.scr::stepoff local.gun
 			end
 		}
 		wait 0.25
@@ -182,64 +200,99 @@ gunner local.gun:
 
 	if !(isAlive self && vector_within self.origin local.gun.snowmg_stand.origin 72)
 	{
-		self.snowbot_gunner = 0
-		self.snowball_busy = 0
-		local.gun.snowmg_busy = 0
-		local.gun.snowmg_gunner = NIL
-		if(isAlive self)
-			self runto NULL
+		waitthread global/snowmg.scr::release local.gun
 		end
 	}
 
 	self runto NULL
-	self unholster
-	// Vanilla actor command used by JV_Bot mggunnersetup.
-	self turret local.gun
-	wait 0.2
-
-	local.aim = spawn script_origin
-	local.aim.origin = local.gun.origin + ( 0 0 8 )
+	self turnto local.gun.snowmg_face
 
 	while(isAlive self)
 	{
 		if(waitthread global/snowmg.scr::playernear local.gun)
 			break
-		if(self.turret != local.gun)
-			self turret local.gun
 
 		self runto NULL
 		local.foe = waitthread findfoe local.gun
 		if(local.foe != NIL && local.foe != NULL && isAlive local.foe)
 		{
-			local.aim unbind
-			local.aim.origin = local.foe.origin + ( 0 0 40 )
-			local.gun setaimtarget local.aim
-			wait 0.35
-			if(isAlive self && isAlive local.foe)
-			{
-				local.gun startfiring
-				wait 0.8
-				local.gun stopfiring
-			}
+			self turnto local.foe
+			waitthread burst local.gun local.foe
 		}
 		else
+		{
+			self turnto local.gun.snowmg_face
 			wait 0.3
+		}
 	}
 
-	if(local.gun != NIL && local.gun != NULL)
+	waitthread global/snowmg.scr::stepoff local.gun
+end
+
+burst local.gun local.foe:
+	local.shot = 0
+	while(local.shot < 6 && isAlive self && local.foe != NIL && local.foe != NULL && isAlive local.foe)
 	{
-		local.gun stopfiring
-		local.gun.snowmg_busy = 0
-		local.gun.snowmg_gunner = NIL
+		if(waitthread global/snowmg.scr::playernear local.gun)
+			end
+		if !(waitthread inarc local.gun local.foe)
+			end
+		self turnto local.foe
+		waitthread firesnow local.gun local.foe
+		wait 0.12
+		local.shot = local.shot + 1
 	}
-	if(local.aim != NIL && local.aim != NULL)
-		local.aim remove
-	if(isAlive self)
-	{
-		self.snowbot_gunner = 0
-		self.snowball_busy = 0
-		self holster
-	}
+	wait 0.35
+end
+
+firesnow local.gun local.foe:
+	local.start = local.gun.snowmg_muzzle
+	local.aim = local.foe.origin + ( 0 0 40 )
+	local.ox = (randomfloat 28) - 14
+	local.oy = (randomfloat 28) - 14
+	local.oz = randomfloat 10
+	local.aim = local.aim + ( local.ox local.oy local.oz )
+
+	local.delta = local.aim - local.start
+	local.dist = vector_length local.delta
+	if(local.dist < 24)
+		end
+
+	local.flight = local.dist / 900
+	if(local.flight < 0.25)
+		local.flight = 0.25
+	if(local.flight > 1.40)
+		local.flight = 1.40
+
+	local.grav = 640
+	local.vx = local.delta[0] / local.flight
+	local.vy = local.delta[1] / local.flight
+	local.vz = (local.delta[2] / local.flight) + (0.5 * local.grav * local.flight)
+	local.vel = ( local.vx local.vy local.vz )
+
+	local.ball = spawn script_model model "models/snowcontest/held_snowball.tik"
+	if(local.ball == NIL || local.ball == NULL)
+		end
+
+	local.ball notsolid
+	local.ball.origin = local.start
+	local.myteam = local.gun.snowmg_team
+	thread global/snowball_combat.scr::flysnowball local.ball self local.myteam local.start local.vel
+
+	// Stock DM alias from ubersound. The MG42 tik caches models/fx/muzflash.tik.
+	self playsound mg42_gun_snd_fire1
+	thread flashmuzzle local.start
+end
+
+flashmuzzle local.org:
+	local.fx = spawn script_model model "models/fx/muzflash.tik"
+	if(local.fx == NIL || local.fx == NULL)
+		end
+	local.fx notsolid
+	local.fx.origin = local.org
+	wait 0.08
+	if(local.fx != NIL && local.fx != NULL)
+		local.fx remove
 end
 
 findfoe local.gun:
@@ -322,7 +375,7 @@ inarc local.gun local.foe:
 		local.delta = 0 - local.delta
 	if(local.delta > 55)
 		end 0
-	local.eye = local.gun.origin + ( 0 0 8 )
+	local.eye = local.gun.snowmg_muzzle
 	local.teye = local.foe.origin + ( 0 0 40 )
 	if !(sighttrace local.eye local.teye 1)
 		end 0
