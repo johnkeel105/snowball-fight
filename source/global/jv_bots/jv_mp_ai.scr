@@ -744,6 +744,18 @@ depending on the self.task variable. Internal use.
 botcontrol:
 	while(isAlive self)
 	{
+		if(self.snowbot_gunner == 1)
+		{
+			self runto NULL
+			wait 0.2
+		}
+		else if(self.snowbot_lane == 1)
+		{
+			// Snow Sniper Fury lane movers own runto. Do not cancel their hop.
+			wait 0.2
+		}
+		else
+		{
 		local.valid = waitthread checktaskvalidity self.task
 		if(local.valid == -1)
 			self.task = idle
@@ -766,6 +778,7 @@ botcontrol:
 			self waitthread local.taskscript::action
 		}
 		waitframe
+		}
 	}
 end
 

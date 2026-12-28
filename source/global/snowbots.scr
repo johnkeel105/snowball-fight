@@ -1,4 +1,4 @@
-// Shared snowball bot setup for Snowball Fight 1.75-test.
+// Shared snowball bot setup for Snowball Fight 1.82-test.
 // Map scripts spawn pathnodes before the first wait, then fill spawn and
 // route arrays and set level.snowbot_perteam before threading start.
 // Backyard keeps its own verified inline setup and does not use this file.
@@ -22,8 +22,10 @@ precache:
 end
 
 start:
+	if(level.snowbot_yards == 1)
+		thread allyyardwatch
 	wait 2
-	iprintln "Snowbots 1.75-test: starting"
+	iprintln "Snowbots 1.82-test: starting"
 
 	local.gt = int(getcvar g_gametype)
 	if(level.gametype != NIL)
@@ -243,6 +245,8 @@ fallbackspawn:
 		local.spot = waitthread pickspawn allies local.i
 		if(local.spot != NIL && local.spot != NULL)
 			waitthread spawnfallbackone "human/multiplayer_allied_army.tik" allies local.spot.origin local.spot.yaw
+		// Stagger fallback spawns so 12 actors and held snowballs come up cleanly on 1.11.
+		wait 0.15
 	}
 	local.n = level.axisbots
 	if(local.n == NIL)
@@ -255,6 +259,7 @@ fallbackspawn:
 			local.model = "human/multiplayer_german_winter_type2.tik"
 		if(local.spot != NIL && local.spot != NULL)
 			waitthread spawnfallbackone local.model axis local.spot.origin local.spot.yaw
+		wait 0.15
 	}
 end
 
@@ -314,6 +319,89 @@ fallbackrespawn local.model local.team local.org local.yaw:
 	waitthread spawnfallbackone local.model local.team local.org local.yaw 1
 end
 
+allyyardwatch:
+	// Snow Sniper Fury only. JV_Bot can still land Allies on BSP info_player_allied
+	// spots around the north building. Keep roaming Allies on the pine-tree ground
+	// until they are actually standing in that area, then let them run south.
+	while(1)
+	{
+		if(level.actualbots != NIL)
+		{
+			for(local.i = 1; local.i <= level.actualbots.size; local.i++)
+			{
+				local.bot = level.actualbots[local.i]
+				waitthread placeallyard local.bot
+			}
+		}
+		if(level.snowbot_fallback != NIL)
+		{
+			for(local.i = 1; local.i <= level.snowbot_fallback.size; local.i++)
+			{
+				local.bot = level.snowbot_fallback[local.i]
+				waitthread placeallyard local.bot
+			}
+		}
+		wait 0.5
+	}
+end
+
+allyinpines local.bot:
+	if(local.bot.origin[0] < 1200 || local.bot.origin[0] > 2050)
+		end 0
+	if(local.bot.origin[1] < 850 || local.bot.origin[1] > 1500)
+		end 0
+	if(local.bot.origin[2] >= 610)
+		end 0
+end 1
+
+placeallyard local.bot:
+	if(local.bot == NIL || local.bot == NULL)
+		end
+	if !(isAlive local.bot)
+	{
+		local.bot.snowbot_yarded = 0
+		end
+	}
+	if(local.bot.dmteam != "allies" && local.bot.dmteam != allies)
+		end
+	if(local.bot.snowbot_gunner == 1)
+		end
+	if(level.snowbot_alliesspawn == NIL || level.snowbot_alliesspawn.size <= 0)
+		end
+
+	// Already in the pine spawn box. Do not stop or move this bot again.
+	if(waitthread allyinpines local.bot)
+	{
+		local.bot.snowbot_yarded = 1
+		end
+	}
+
+	// Once an Ally has been placed, never freeze or reset that bot.
+	if(local.bot.snowbot_yarded == 1)
+		end
+
+	local.idx = 1
+	if(level.snowbot_yardidx != NIL)
+		local.idx = level.snowbot_yardidx
+	if(local.idx < 1 || local.idx > level.snowbot_alliesspawn.size)
+		local.idx = 1
+	local.spot = level.snowbot_alliesspawn[local.idx]
+	level.snowbot_yardidx = local.idx + 1
+	if(level.snowbot_yardidx > level.snowbot_alliesspawn.size)
+		level.snowbot_yardidx = 1
+	if(local.spot == NIL || local.spot == NULL)
+		end
+
+	// JV_Bot actors are not players, so the player tele command does not move them.
+	// Set the actor origin, then drop the actor onto the pine ground.
+	local.bot runto NULL
+	local.bot.origin = local.spot.origin
+	local.bot.angles = ( 0 local.spot.yaw 0 )
+	local.bot droptofloor 128
+	if(waitthread allyinpines local.bot)
+		local.bot.snowbot_yarded = 1
+end
+
 startpatrols:
 	while(1)
 	{
@@ -356,11 +444,17 @@ startpatrols:
 end
 
 fallbackhunt:
+	if(level.snowbot_yards == 1)
+		self.snowbot_lane = 1
 	while(isAlive self)
 	{
-		if(self.snowball_crafting == 1 || self.snowball_busy == 1)
+		if(self.snowball_crafting == 1 || self.snowball_busy == 1 || self.snowbot_gunner == 1)
 		{
 			wait 0.2
+		}
+		else if(level.snowbot_yards == 1)
+		{
+			waitthread laneadvance
 		}
 		else
 		{
@@ -371,6 +465,142 @@ fallbackhunt:
 				wait 1
 		}
 	}
+end
+
+laneadvance:
+	if(level.snowbot_lanes == NIL || level.snowbot_lanes.size <= 0)
+	{
+		wait 1
+		end
+	}
+	if(self.snowbot_laneid == NIL || self.snowbot_laneid < 1 || self.snowbot_laneid > level.snowbot_lanes.size)
+	{
+		self.snowbot_laneid = randomint level.snowbot_lanes.size + 1
+		self.snowbot_laneidx = 0
+	}
+
+	local.lane = level.snowbot_lanes[self.snowbot_laneid]
+	if(local.lane == NIL || local.lane.size <= 0)
+	{
+		wait 1
+		end
+	}
+
+	if(self.snowbot_laneidx == NIL || self.snowbot_laneidx < 1)
+		self.snowbot_laneidx = waitthread nearestlaneidx local.lane
+
+	local.idx = self.snowbot_laneidx
+	if(local.idx < 1)
+		local.idx = 1
+	if(local.idx > local.lane.size)
+		local.idx = local.lane.size
+
+	local.dest = local.lane[local.idx]
+	if(local.dest == NIL || local.dest == NULL)
+	{
+		wait 0.5
+		end
+	}
+
+	// Step onto the lane first if this bot spawned off the waypoint.
+	// Keep each hop under 260 units so runto does not need a long path chain.
+	if !(vector_within self.origin local.dest.origin 72)
+	{
+		local.dist = vector_length ( local.dest.origin - self.origin )
+		if(local.dist > 260)
+		{
+			if(self.snowbot_step == NIL || self.snowbot_step == NULL)
+				self.snowbot_step = spawn script_origin
+			local.frac = 240 / local.dist
+			local.nx = self.origin[0] + ( local.dest.origin[0] - self.origin[0] ) * local.frac
+			local.ny = self.origin[1] + ( local.dest.origin[1] - self.origin[1] ) * local.frac
+			local.nz = self.origin[2] + ( local.dest.origin[2] - self.origin[2] ) * local.frac
+			self.snowbot_step.origin = ( local.nx local.ny local.nz )
+			waitthread lanehop self.snowbot_step
+		}
+		else
+			waitthread lanehop local.dest
+		end
+	}
+
+	if(local.dest.cover == 1)
+		waitthread covercrouch
+
+	// Lanes are stored north to south. Allies push south, Axis push north.
+	local.step = -1
+	if(self.dmteam == "allies" || self.dmteam == allies)
+		local.step = 1
+	if(self.snowbot_lanedir != NIL)
+		local.step = self.snowbot_lanedir
+	else
+		self.snowbot_lanedir = local.step
+
+	local.next = local.idx + self.snowbot_lanedir
+	if(local.next < 1 || local.next > local.lane.size)
+	{
+		self.snowbot_lanedir = 0 - self.snowbot_lanedir
+		if(randomint 100 < 40)
+			self.snowbot_laneid = randomint level.snowbot_lanes.size + 1
+		self.snowbot_laneidx = 0
+		end
+	}
+	self.snowbot_laneidx = local.next
+	if(randomint 100 < 12)
+	{
+		self.snowbot_laneid = randomint level.snowbot_lanes.size + 1
+		self.snowbot_laneidx = 0
+	}
+end
+
+nearestlaneidx local.lane:
+	local.best = 1
+	local.bestdist = 99999
+	for(local.i = 1; local.i <= local.lane.size; local.i++)
+	{
+		local.pt = local.lane[local.i]
+		if(local.pt != NIL && local.pt != NULL)
+		{
+			local.dist = vector_length ( self.origin - local.pt.origin )
+			if(local.dist < local.bestdist)
+			{
+				local.bestdist = local.dist
+				local.best = local.i
+			}
+		}
+	}
+end local.best
+
+lanehop local.dest:
+	if !(isAlive self && local.dest)
+		end
+	self.mindist = 0
+	self.leash = 0
+	local.start = self.origin
+	self runto local.dest
+	local.elapsed = 0
+	while(isAlive self && local.dest && self.snowball_crafting != 1 && self.snowball_busy != 1 && !(vector_within self.origin local.dest.origin 64) && local.elapsed < 4)
+	{
+		wait 0.25
+		local.elapsed = local.elapsed + 0.25
+		if(local.elapsed >= 1.5 && vector_within self.origin local.start 32)
+		{
+			if(isAlive self)
+				self runto NULL
+			end
+		}
+		if(isAlive self && self.snowball_crafting != 1 && self.snowball_busy != 1)
+			self runto local.dest
+	}
+end
+
+covercrouch:
+	if !(isAlive self)
+		end
+	if(self.snowball_crafting == 1 || self.snowball_busy == 1)
+		end
+	self runto NULL
+	self anim unarmed_crouch_alert
+	wait (0.45 + randomfloat 0.4)
 end
 
 pickroutenode:
@@ -406,6 +636,27 @@ pickroutenode:
 		}
 		if(local.best != NIL && local.best != NULL)
 			end local.best
+	}
+
+	// Snow Sniper Fury sends most roamers toward the wall crossing.
+	// Other maps keep the original whole-network pick.
+	if(level.snowbot_crossbias == 1 && randomint 100 < 60)
+	{
+		local.choice = NULL
+		local.tries = 0
+		while(local.tries < 16)
+		{
+			local.idx = randomint level.snowbot_nodes.size + 1
+			local.cand = level.snowbot_nodes[local.idx]
+			if(local.cand && local.cand.origin[1] > -200 && local.cand.origin[1] < 820 && !(vector_within self.origin local.cand.origin 220))
+			{
+				local.choice = local.cand
+				break
+			}
+			local.tries++
+		}
+		if(local.choice != NIL && local.choice != NULL)
+			end local.choice
 	}
 
 	// Roam the whole route network. A closer node is used only after a stuck runto.
@@ -474,6 +725,24 @@ makeroute local.id local.org:
 	if(local.idx <= 0)
 		local.idx = 1
 	level.snowbot_nodes[local.idx] = local.node
+end
+
+makelane local.laneid local.org local.cover:
+	local.node = spawn script_origin
+	if(local.node == NIL || local.node == NULL)
+		end
+	local.node.origin = local.org
+	local.node.cover = local.cover
+	local.node.lane = local.laneid
+
+	if(level.snowbot_lanes == NIL)
+		level.snowbot_lanes[local.laneid] = NIL
+	local.idx = 1
+	if(level.snowbot_lanes[local.laneid] != NIL)
+		local.idx = level.snowbot_lanes[local.laneid].size + 1
+	if(local.idx <= 0)
+		local.idx = 1
+	level.snowbot_lanes[local.laneid][local.idx] = local.node
 end
 
 botcounter:
