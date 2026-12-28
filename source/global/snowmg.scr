@@ -1,4 +1,4 @@
-// Snow Sniper Fury MG42 gunners for Snowball Fight 1.77-test.
+// Snow Sniper Fury MG42 gunners for Snowball Fight 1.78-test.
 // Vanilla 1.11 actors mount a TurretGun with the turret command.
 // JV_Bot then aims with setaimtarget and fires with startfiring.
 // This map's MG42 tik already launches the snowball projectile in DM.
