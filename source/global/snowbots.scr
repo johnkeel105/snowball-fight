@@ -1,4 +1,4 @@
-// Shared snowball bot setup for Snowball Fight 1.80-test.
+// Shared snowball bot setup for Snowball Fight 1.81-test.
 // Map scripts spawn pathnodes before the first wait, then fill spawn and
 // route arrays and set level.snowbot_perteam before threading start.
 // Backyard keeps its own verified inline setup and does not use this file.
@@ -25,7 +25,7 @@ start:
 	if(level.snowbot_yards == 1)
 		thread allyyardwatch
 	wait 2
-	iprintln "Snowbots 1.80-test: starting"
+	iprintln "Snowbots 1.81-test: starting"
 
 	local.gt = int(getcvar g_gametype)
 	if(level.gametype != NIL)
@@ -320,9 +320,9 @@ fallbackrespawn local.model local.team local.org local.yaw:
 end
 
 allyyardwatch:
-	// Snow Sniper Fury only. JV_Bot spawns Allies on the BSP info_player_allied
-	// entities, and most of those are inside the north building or on its upper floors.
-	// Put every roaming Ally on an outdoor yard spot after spawn and after respawn.
+	// Snow Sniper Fury only. JV_Bot can still land Allies on BSP info_player_allied
+	// spots around the north building. Keep roaming Allies on the pine-tree ground
+	// until they are actually standing in that area, then let them run south.
 	while(1)
 	{
 		if(level.actualbots != NIL)
@@ -345,6 +345,15 @@ allyyardwatch:
 	}
 end
 
+allyinpines local.bot:
+	if(local.bot.origin[0] < 1200 || local.bot.origin[0] > 2050)
+		end 0
+	if(local.bot.origin[1] < 850 || local.bot.origin[1] > 1500)
+		end 0
+	if(local.bot.origin[2] >= 610)
+		end 0
+end 1
+
 placeallyard local.bot:
 	if(local.bot == NIL || local.bot == NULL)
 		end
@@ -360,10 +369,16 @@ placeallyard local.bot:
 	if(level.snowbot_alliesspawn == NIL || level.snowbot_alliesspawn.size <= 0)
 		end
 
-	local.indoors = 0
-	if(local.bot.origin[2] >= 610)
-		local.indoors = 1
-	if(local.bot.snowbot_yarded == 1 && local.indoors == 0)
+	// Already in the pine spawn box and still on the outdoor floor.
+	if(waitthread allyinpines local.bot)
+	{
+		local.bot.snowbot_yarded = 1
+		end
+	}
+
+	// Once an Ally has left the pines to fight, leave that bot alone.
+	// A fresh spawn, a respawn, or a bot still indoors gets placed again.
+	if(local.bot.snowbot_yarded == 1 && local.bot.origin[2] < 610)
 		end
 
 	local.idx = 1
@@ -378,10 +393,14 @@ placeallyard local.bot:
 	if(local.spot == NIL || local.spot == NULL)
 		end
 
+	// JV_Bot actors are not players, so the player tele command does not move them.
+	// Set the actor origin, then drop the actor onto the pine ground.
 	local.bot runto NULL
 	local.bot.origin = local.spot.origin
 	local.bot.angles = ( 0 local.spot.yaw 0 )
-	local.bot.snowbot_yarded = 1
+	local.bot droptofloor 128
+	if(waitthread allyinpines local.bot)
+		local.bot.snowbot_yarded = 1
 end
 
 startpatrols:
