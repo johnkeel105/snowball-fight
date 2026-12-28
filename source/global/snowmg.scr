@@ -1,4 +1,4 @@
-// Snow Sniper Fury MG42 gunners for Snowball Fight 1.79-test.
+// Snow Sniper Fury MG42 gunners for Snowball Fight 1.80-test.
 // The map BSP is the untouched 1.76 file, so these guns have no $snowmg tag.
 // Positions, muzzles, and standing spots are hardcoded from that BSP.
 // Gunners never mount a turret. They face the firing arc and launch
@@ -40,14 +40,16 @@ setupguns:
 	level.snowmg_axis = NIL
 
 	// North Allied bunker. BSP origins, angle 270, facing south.
-	level.snowmg_allies[1] = waitthread makegun "allies" 270 ( 302 555 800 ) ( 302 531 808 ) ( 304 624 746 ) ( 304 200 746 ) ( 304 720 746 )
-	level.snowmg_allies[2] = waitthread makegun "allies" 270 ( 302 555 960 ) ( 302 531 968 ) ( 304 624 906 ) ( 304 200 906 ) ( 304 720 906 )
-	level.snowmg_allies[3] = waitthread makegun "allies" 270 ( 302 555 1120 ) ( 302 531 1128 ) ( 304 624 1066 ) ( 304 200 1066 ) ( 304 720 1066 )
+	// Stand Z is the bunker floor plus 2: 738, 898, and 1058.
+	level.snowmg_allies[1] = waitthread makegun "allies" 270 ( 302 555 800 ) ( 302 531 808 ) ( 304 624 740 ) ( 304 200 740 ) ( 304 720 740 )
+	level.snowmg_allies[2] = waitthread makegun "allies" 270 ( 302 555 960 ) ( 302 531 968 ) ( 304 624 900 ) ( 304 200 900 ) ( 304 720 900 )
+	level.snowmg_allies[3] = waitthread makegun "allies" 270 ( 302 555 1120 ) ( 302 531 1128 ) ( 304 624 1060 ) ( 304 200 1060 ) ( 304 720 1060 )
 
 	// South Axis bunker. BSP origins, angle 90, facing north.
-	level.snowmg_axis[1] = waitthread makegun "axis" 90 ( 718 -1373 640 ) ( 718 -1349 648 ) ( 704 -1440 586 ) ( 704 -1000 586 ) ( 704 -1520 586 )
-	level.snowmg_axis[2] = waitthread makegun "axis" 90 ( 702 -1373 784 ) ( 702 -1349 792 ) ( 704 -1440 746 ) ( 704 -1000 746 ) ( 704 -1520 746 )
-	level.snowmg_axis[3] = waitthread makegun "axis" 90 ( 702 -1373 960 ) ( 702 -1349 968 ) ( 704 -1440 922 ) ( 704 -1000 922 ) ( 704 -1520 922 )
+	// Stand Z is the bunker floor plus 2: 578, 738, and 914.
+	level.snowmg_axis[1] = waitthread makegun "axis" 90 ( 718 -1373 640 ) ( 718 -1349 648 ) ( 704 -1440 580 ) ( 704 -1000 580 ) ( 704 -1520 580 )
+	level.snowmg_axis[2] = waitthread makegun "axis" 90 ( 702 -1373 784 ) ( 702 -1349 792 ) ( 704 -1440 740 ) ( 704 -1000 740 ) ( 704 -1520 740 )
+	level.snowmg_axis[3] = waitthread makegun "axis" 90 ( 702 -1373 960 ) ( 702 -1349 968 ) ( 704 -1440 916 ) ( 704 -1000 916 ) ( 704 -1520 916 )
 end
 
 makegun local.team local.yaw local.origin local.muzzle local.stand local.face local.away:
@@ -182,29 +184,11 @@ gunner local.gun:
 	self endon death
 	self.snowbot_gunner = 1
 	self.snowball_busy = 1
-	self runto local.gun.snowmg_stand
-
-	local.elapsed = 0
-	while(isAlive self && local.elapsed < 16 && !(vector_within self.origin local.gun.snowmg_stand.origin 56))
-	{
-		if(waitthread global/snowmg.scr::playernear local.gun)
-		{
-			waitthread global/snowmg.scr::stepoff local.gun
-			end
-		}
-		wait 0.25
-		local.elapsed = local.elapsed + 0.25
-		if(isAlive self)
-			self runto local.gun.snowmg_stand
-	}
-
-	if !(isAlive self && vector_within self.origin local.gun.snowmg_stand.origin 72)
-	{
-		waitthread global/snowmg.scr::release local.gun
-		end
-	}
-
+	self.snowbot_yarded = 1
+	// Bunker stairs are not on the outdoor path graph, so place the gunner on the stand.
 	self runto NULL
+	self.origin = local.gun.snowmg_stand.origin
+	self.angles = ( 0 local.gun.snowmg_yaw 0 )
 	self turnto local.gun.snowmg_face
 
 	while(isAlive self)
@@ -213,6 +197,11 @@ gunner local.gun:
 			break
 
 		self runto NULL
+		if !(vector_within self.origin local.gun.snowmg_stand.origin 28)
+		{
+			self.origin = local.gun.snowmg_stand.origin
+			self.angles = ( 0 local.gun.snowmg_yaw 0 )
+		}
 		local.foe = waitthread findfoe local.gun
 		if(local.foe != NIL && local.foe != NULL && isAlive local.foe)
 		{

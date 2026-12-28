@@ -1,12 +1,12 @@
 // Snow Sniper Fury
-// 1.79-test: team modes spawn 12 Allied army bots and 12 Axis winter bots.
+// 1.80-test: team modes spawn 12 Allied army bots and 12 Axis winter bots.
 // Two bots per team man snowball MG42s. One gun in each bunker stays open.
 main:
 
 // Pathnodes must exist before the engine builds the path graph.
 // CreatePaths runs after this script first waits, so spawn them now.
 // Keep this list at exactly 112 nodes. Vanilla 1.11 writes maps/dm/user_98snowsniperfury.pth
-// on first load. Delete that .pth after installing 1.79-test so the new node positions are saved.
+// on first load. Delete that .pth after installing 1.80-test so the new node positions are saved.
 	waitthread spawnpathnodes
 
 // set scoreboard messages
@@ -80,6 +80,7 @@ waitthread spawnroutenodes
 level.snowbot_perteam = 12
 level.snowbot_crossbias = 1
 level.snowbot_mg = 1
+level.snowbot_yards = 1
 thread global/snowbots.scr::start
 thread global/snowmg.scr::start
 exec global/snowcontest.scr
@@ -95,7 +96,7 @@ roundbasedthread:
 end
 
 //-----------------------------------------------------------------------------
-// 1.79-test Snow Sniper Fury pathnodes, 12v12 fallback spawns, and patrol routes.
+// 1.80-test Snow Sniper Fury pathnodes, 12v12 fallback spawns, and patrol routes.
 // The brick wall at y 496-512 stops at x 1200 and resumes at x 1792.
 // The snow patch between those ends is the walkable crossing, floor z 560.
 // A second gap at x 2104-2200 also crosses. The graph is one component.
@@ -221,20 +222,22 @@ end
 spawnbotspawns:
 	level.snowbot_alliesspawn = NIL
 	level.snowbot_axisspawn = NIL
-	// 12 outdoor Allied spawns on the north yard, 12 outdoor Axis spawns on the south yard.
-	// Teammates are at least 64 units apart.
-	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 704 820 578 ) 270
-	waitthread global/snowbots.scr::makespawn "alliesspawn" ( -208 1132 562 ) 270
-	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 32 604 562 ) 270
-	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 944 1132 562 ) 270
-	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 512 1108 578 ) 270
-	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 944 604 562 ) 270
-	waitthread global/snowbots.scr::makespawn "alliesspawn" ( -208 820 562 ) 270
-	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 32 964 562 ) 270
-	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 944 868 562 ) 270
-	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 512 700 578 ) 270
-	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 728 1060 578 ) 270
-	waitthread global/snowbots.scr::makespawn "alliesspawn" ( -184 604 562 ) 270
+	// 12 Allied spots in the open north yard, in front of the building and facing the wall gaps.
+	// JV_Bot still reads the BSP info_player_allied spots, and many of those are indoors,
+	// so snowbots moves roaming Allies onto these yard spots after spawn and respawn.
+	// Teammates are at least 64 units apart. Each spot has line of sight south to a wall gap.
+	waitthread global/snowbots.scr::makespawn "alliesspawn" ( -200 540 570 ) 270
+	waitthread global/snowbots.scr::makespawn "alliesspawn" ( -104 540 570 ) 270
+	waitthread global/snowbots.scr::makespawn "alliesspawn" ( -8 540 570 ) 270
+	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 856 540 570 ) 270
+	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 952 540 570 ) 270
+	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 920 636 570 ) 270
+	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 920 732 570 ) 270
+	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 920 860 570 ) 270
+	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 920 956 570 ) 270
+	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 792 1020 586 ) 270
+	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 696 1052 586 ) 270
+	waitthread global/snowbots.scr::makespawn "alliesspawn" ( 600 1084 586 ) 270
 	waitthread global/snowbots.scr::makespawn "axisspawn" ( 1448 -1560 562 ) 90
 	waitthread global/snowbots.scr::makespawn "axisspawn" ( -304 -2832 562 ) 90
 	waitthread global/snowbots.scr::makespawn "axisspawn" ( 2360 -2832 562 ) 90

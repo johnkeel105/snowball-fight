@@ -1,4 +1,4 @@
-// Shared snowball bot setup for Snowball Fight 1.79-test.
+// Shared snowball bot setup for Snowball Fight 1.80-test.
 // Map scripts spawn pathnodes before the first wait, then fill spawn and
 // route arrays and set level.snowbot_perteam before threading start.
 // Backyard keeps its own verified inline setup and does not use this file.
@@ -22,8 +22,10 @@ precache:
 end
 
 start:
+	if(level.snowbot_yards == 1)
+		thread allyyardwatch
 	wait 2
-	iprintln "Snowbots 1.79-test: starting"
+	iprintln "Snowbots 1.80-test: starting"
 
 	local.gt = int(getcvar g_gametype)
 	if(level.gametype != NIL)
@@ -315,6 +317,71 @@ fallbackrespawn local.model local.team local.org local.yaw:
 		end
 	}
 	waitthread spawnfallbackone local.model local.team local.org local.yaw 1
+end
+
+allyyardwatch:
+	// Snow Sniper Fury only. JV_Bot spawns Allies on the BSP info_player_allied
+	// entities, and most of those are inside the north building or on its upper floors.
+	// Put every roaming Ally on an outdoor yard spot after spawn and after respawn.
+	while(1)
+	{
+		if(level.actualbots != NIL)
+		{
+			for(local.i = 1; local.i <= level.actualbots.size; local.i++)
+			{
+				local.bot = level.actualbots[local.i]
+				waitthread placeallyard local.bot
+			}
+		}
+		if(level.snowbot_fallback != NIL)
+		{
+			for(local.i = 1; local.i <= level.snowbot_fallback.size; local.i++)
+			{
+				local.bot = level.snowbot_fallback[local.i]
+				waitthread placeallyard local.bot
+			}
+		}
+		wait 0.5
+	}
+end
+
+placeallyard local.bot:
+	if(local.bot == NIL || local.bot == NULL)
+		end
+	if !(isAlive local.bot)
+	{
+		local.bot.snowbot_yarded = 0
+		end
+	}
+	if(local.bot.dmteam != "allies" && local.bot.dmteam != allies)
+		end
+	if(local.bot.snowbot_gunner == 1)
+		end
+	if(level.snowbot_alliesspawn == NIL || level.snowbot_alliesspawn.size <= 0)
+		end
+
+	local.indoors = 0
+	if(local.bot.origin[2] >= 610)
+		local.indoors = 1
+	if(local.bot.snowbot_yarded == 1 && local.indoors == 0)
+		end
+
+	local.idx = 1
+	if(level.snowbot_yardidx != NIL)
+		local.idx = level.snowbot_yardidx
+	if(local.idx < 1 || local.idx > level.snowbot_alliesspawn.size)
+		local.idx = 1
+	local.spot = level.snowbot_alliesspawn[local.idx]
+	level.snowbot_yardidx = local.idx + 1
+	if(level.snowbot_yardidx > level.snowbot_alliesspawn.size)
+		level.snowbot_yardidx = 1
+	if(local.spot == NIL || local.spot == NULL)
+		end
+
+	local.bot runto NULL
+	local.bot.origin = local.spot.origin
+	local.bot.angles = ( 0 local.spot.yaw 0 )
+	local.bot.snowbot_yarded = 1
 end
 
 startpatrols:
